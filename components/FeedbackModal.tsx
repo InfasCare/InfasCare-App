@@ -55,8 +55,8 @@ export default function FeedbackModal({
       statusBarTranslucent
       onRequestClose={onCancel ?? onConfirm}
     >
-      <Pressable style={styles.overlay} onPress={showCancel ? onCancel : undefined}>
-        <Pressable
+      <Pressable accessibilityRole="button" style={styles.overlay} onPress={showCancel ? onCancel : undefined}>
+        <Pressable accessibilityRole="button"
           style={[
             styles.card,
             {
@@ -77,7 +77,7 @@ export default function FeedbackModal({
 
           <View style={styles.actions}>
             {showCancel && (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 style={[
                   styles.button,
                   {
@@ -93,7 +93,7 @@ export default function FeedbackModal({
               </TouchableOpacity>
             )}
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.button, styles.confirmButton]}
               onPress={onConfirm}
             >

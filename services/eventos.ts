@@ -33,7 +33,7 @@ export function ouvirEventosPresenca(
   responsavelId: string,
   callback: (eventos: EventoPresenca[]) => void,
   onError?: (error: unknown) => void,
-  limite = 200,
+  limite = 1000,   // antes 200; cobre meses de uso (a tela filtra por período/dia)
 ): Unsubscribe {
   const q = query(
     collection(db, 'eventos'),

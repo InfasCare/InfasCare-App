@@ -1,8 +1,9 @@
 // app/(settings)/localizacao-cadeirinha.tsx
 //
 // Localização REAL, com a origem de cada dado explícita:
-//  - Cadeirinha: o ESP32 do InfasCare NÃO tem GPS, então a posição da cadeirinha é
-//    "indisponível". Nenhuma coordenada é inventada.
+//  - Cadeirinha: o ESP32 do InfasCare NÃO tem GPS. Por Bluetooth LE o app só sabe se ela está
+//    PERTO do celular (força do sinal = estimativa) e guarda, no aparelho, o último local DO
+//    CELULAR em que ela foi detectada. Nenhuma coordenada da cadeirinha é inventada.
 //  - Celular: posição obtida pelo próprio celular (expo-location), mostrada como
 //    "localização do celular", nunca como se fosse a da cadeirinha.
 // Nada é gravado no servidor (coleta mínima): a posição existe só nesta tela.
@@ -20,9 +21,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapaOSM from '@/components/MapaOSM';
 import { useTheme } from '@/hooks/use-theme-color';
+import { useBle } from '@/contexts/BleContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { criarAlerta } from '@/services/alertas';
+import { emFila } from '@/services/permissoesFila';
 import { useDispositivoPrincipal } from '@/hooks/useDispositivoPrincipal';
+import type { ProximidadeBle } from '@/services/bleProximidade';
 
 type PosicaoCelular = {
   latitude: number;
@@ -39,6 +45,21 @@ type Estado =
   | { tipo: 'servico-desligado' }
   | { tipo: 'sem-sinal' };
 
+const TEXTO_PROX: Record<ProximidadeBle, { titulo: string; icone: keyof typeof Ionicons.glyphMap }> = {
+  'muito-perto': { titulo: 'Muito perto do celular', icone: 'bluetooth' },
+  perto: { titulo: 'Perto do celular', icone: 'bluetooth' },
+  longe: { titulo: 'Longe do celular', icone: 'bluetooth-outline' },
+  'nao-encontrada': { titulo: 'Cadeirinha não encontrada por Bluetooth', icone: 'bluetooth-outline' },
+  desconhecida: { titulo: 'Proximidade indisponível', icone: 'bluetooth-outline' },
+};
+
+const AVISO_BLE: Record<string, string> = {
+  'bluetooth-desligado': 'O Bluetooth do celular está desligado. Ligue-o para detectar a cadeirinha.',
+  'sem-permissao': 'Sem permissão de Bluetooth. Autorize nos ajustes do aparelho para detectar a cadeirinha.',
+  indisponivel: 'Bluetooth indisponível nesta versão do app (use o app instalado, não o Expo Go) ou neste aparelho.',
+  erro: 'Não foi possível escanear o Bluetooth agora. Tente de novo.',
+};
+
 function formatarHora(ms: number) {
   return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
@@ -47,12 +68,15 @@ export default function LocalizacaoCadeirinha() {
   const theme = useTheme();
   const { dispositivo } = useDispositivoPrincipal();
   const [estado, setEstado] = useState<Estado>({ tipo: 'inicial' });
+  const ble = useBle();   // escaneamento único, compartilhado pelo app (ver contexts/BleContext.tsx)
+  const { user: usuarioLogado } = useAuth();
+  const textoProx = TEXTO_PROX[ble.proximidade];
 
   const obterPosicao = useCallback(async () => {
     setEstado({ tipo: 'carregando' });
     try {
       let perm = await Location.getForegroundPermissionsAsync();
-      if (perm.status !== 'granted') perm = await Location.requestForegroundPermissionsAsync();
+      if (perm.status !== 'granted') perm = await emFila(() => Location.requestForegroundPermissionsAsync());
       if (perm.status !== 'granted') {
         setEstado({ tipo: 'permissao-negada', podePerguntar: perm.canAskAgain });
         return;
@@ -61,7 +85,17 @@ export default function LocalizacaoCadeirinha() {
         setEstado({ tipo: 'servico-desligado' });
         return;
       }
-      const p = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      // Sem timeout o GPS pode ficar rodando para sempre em ambiente fechado: espera até 12 s
+      // e, se não vier posição, usa a última posição conhecida do aparelho.
+      const p =
+        (await Promise.race([
+          Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 12000)),
+        ])) ?? (await Location.getLastKnownPositionAsync());
+      if (!p) {
+        setEstado({ tipo: 'sem-sinal' });
+        return;
+      }
       setEstado({
         tipo: 'ok',
         posicao: {
@@ -117,14 +151,136 @@ export default function LocalizacaoCadeirinha() {
           <Ionicons name="hardware-chip-outline" size={20} color="#7B4DFF" />
           <Text style={[styles.cardTitle, { color: theme.text }]}>Cadeirinha (ESP32)</Text>
         </View>
-        <Text style={[styles.big, { color: theme.text }]}>Localização indisponível</Text>
+        <View style={styles.cardHead}>
+          <Ionicons name={textoProx.icone} size={20} color="#7B4DFF" />
+          <Text style={[styles.big, { color: theme.text, marginTop: 0 }]}>{textoProx.titulo}</Text>
+        </View>
+        {ble.estado === 'ativo' && ble.rssi != null && ble.proximidade !== 'nao-encontrada' && (
+          <Text style={[styles.meta, { color: theme.textMuted }]}>
+            Sinal Bluetooth: {ble.rssi} dBm (estimativa; paredes e o corpo alteram o valor)
+          </Text>
+        )}
+        {AVISO_BLE[ble.estado] && (
+          <>
+            <Text style={[styles.body, { color: theme.textSecondary }]}>{AVISO_BLE[ble.estado]}</Text>
+            {ble.estado !== 'indisponivel' && (
+              <TouchableOpacity accessibilityRole="button" onPress={ble.reiniciar} style={styles.linkBtn}>
+                <Text style={styles.linkText}>Tentar de novo</Text>
+              </TouchableOpacity>
+            )}
+          </>
+        )}
         <Text style={[styles.body, { color: theme.textSecondary }]}>
-          Este dispositivo não tem GPS, então o InfasCare não sabe onde a cadeirinha está e não
-          inventa uma posição.
+          A cadeirinha não tem GPS: o Bluetooth só mostra se ela está perto deste celular. O mapa
+          abaixo é o último lugar em que o celular estava quando a detectou.
         </Text>
         {dispositivo?.lastSeenAt != null && (
           <Text style={[styles.meta, { color: theme.textMuted }]}>
-            Última comunicação com a cadeirinha: {formatarHora(dispositivo.lastSeenAt)}
+            Última comunicação Wi-Fi com a cadeirinha: {formatarHora(dispositivo.lastSeenAt)}
+          </Text>
+        )}
+      </View>
+
+      {/* ── Diagnóstico do Bluetooth ── */}
+      <View style={[styles.card, { backgroundColor: theme.backgroundCard }]}>
+        <View style={styles.cardHead}>
+          <Ionicons name="bug-outline" size={20} color="#7B4DFF" />
+          <Text style={[styles.cardTitle, { color: theme.text }]}>Diagnóstico do Bluetooth</Text>
+        </View>
+        <Text style={[styles.meta, { color: theme.textMuted }]}>Rodando em: {ble.diag.ambiente}</Text>
+        <Text style={[styles.meta, { color: theme.textMuted }]}>Estado do app: {ble.estado}</Text>
+        <Text style={[styles.meta, { color: theme.textMuted }]}>Bluetooth do celular: {ble.diag.adaptador}</Text>
+        <Text style={[styles.meta, { color: theme.textMuted }]}>Permissões: {ble.diag.permissoes}</Text>
+        <Text style={[styles.meta, { color: theme.textMuted }]}>
+          Localização do sistema: {ble.diag.gpsLigado == null ? '...' : ble.diag.gpsLigado ? 'ligada' : 'DESLIGADA'}
+        </Text>
+        <Text style={[styles.meta, { color: theme.textMuted }]}>
+          Nome procurado: {ble.diag.nomeEsperado ?? 'qualquer InfasCare-*'}
+        </Text>
+        <Text style={[styles.meta, { color: theme.textMuted }]}>
+          Anúncios Bluetooth recebidos: {ble.diag.totalAnuncios}
+        </Text>
+        <Text style={[styles.meta, { color: theme.text }]}>Alerta de distância: {ble.statusAlerta}</Text>
+        {ble.diag.vistos.map((v, i) => (
+          <Text key={i} style={[styles.meta, { color: theme.text }]}>
+            ✔ {v.nome} · {v.rssi ?? '?'} dBm · há {v.haSeg}s{v.uuid ? ' · UUID ok' : ''}
+          </Text>
+        ))}
+        <Text style={[styles.body, { color: theme.textSecondary }]}>
+          {ble.estado === 'indisponivel' && ble.diag.ambiente.startsWith('Expo Go')
+            ? 'Você está no Expo Go, que não tem Bluetooth. Instale o app InfasCare gerado pelo build de desenvolvimento (Android) para testar esta parte.'
+            : ble.estado !== 'ativo'
+            ? 'O escaneamento ainda não está ativo: veja o estado e as permissões acima.'
+            : ble.diag.totalAnuncios === 0
+              ? 'Nenhum aparelho Bluetooth foi ouvido. Ligue a localização do sistema e confirme que as permissões acima estão "sim".'
+              : ble.diag.vistos.length === 0
+                ? 'O celular ouve outros aparelhos, mas não o ESP32. Confirme que ele está ligado e procure "InfasCare-XXXX" no app nRF Connect.'
+                : 'O ESP32 está sendo ouvido.'}
+        </Text>
+        <TouchableOpacity
+          accessibilityRole="button"
+          activeOpacity={0.85}
+          onPress={() => {
+            if (!usuarioLogado) return;
+            criarAlerta(usuarioLogado.uid, {
+              type: 'critico',
+              title: 'Teste de alerta',
+              description: 'Se você viu e ouviu isto, o pop-up e o som dos alertas estão funcionando.',
+            }).catch(() => {});
+          }}
+          style={{ marginTop: 10, height: 42, borderRadius: 12, borderWidth: 1, borderColor: '#E5484D', alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text style={{ color: '#E5484D', fontFamily: 'Poppins-SemiBold', fontSize: 12.5 }}>Testar o pop-up de alerta agora</Text>
+        </TouchableOpacity>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            onPress={ble.reiniciar}
+            style={{ flex: 1, height: 42, borderRadius: 12, borderWidth: 1, borderColor: '#7B4DFF', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ color: '#7B4DFF', fontFamily: 'Poppins-SemiBold', fontSize: 12.5 }}>Tentar de novo</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            onPress={() => Linking.openSettings()}
+            style={{ flex: 1, height: 42, borderRadius: 12, backgroundColor: '#7B4DFF', alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Text style={{ color: '#FFFFFF', fontFamily: 'Poppins-SemiBold', fontSize: 12.5 }}>Abrir configurações</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* ── Último local detectado ── */}
+      <View style={[styles.card, { backgroundColor: theme.backgroundCard }]}>
+        <View style={styles.cardHead}>
+          <Ionicons name="location-outline" size={20} color="#7B4DFF" />
+          <Text style={[styles.cardTitle, { color: theme.text }]}>Último local em que foi detectada</Text>
+        </View>
+        {ble.ultimoLocal ? (
+          <>
+            <Text style={[styles.tag, { color: '#7B4DFF', backgroundColor: theme.accentSoft }]}>
+              Local do celular quando detectou a cadeirinha por Bluetooth
+            </Text>
+            <View style={styles.mapBox}>
+              <MapaOSM
+                latitude={ble.ultimoLocal.latitude}
+                longitude={ble.ultimoLocal.longitude}
+                precisaoM={ble.ultimoLocal.precisaoM}
+                titulo="Último local detectado"
+              />
+            </View>
+            <Text style={[styles.meta, { color: theme.textMuted }]}>
+              Detectada às {formatarHora(ble.ultimoLocal.quando)}
+              {ble.ultimoLocal.precisaoM != null ? ` · precisão ± ${Math.round(ble.ultimoLocal.precisaoM)} m` : ''}.
+              Guardado só neste aparelho.
+            </Text>
+          </>
+        ) : (
+          <Text style={[styles.body, { color: theme.textSecondary }]}>
+            Ainda não há um local: a cadeirinha ainda não foi detectada por Bluetooth com a
+            permissão de localização ativa neste celular.
           </Text>
         )}
       </View>
@@ -144,19 +300,12 @@ export default function LocalizacaoCadeirinha() {
         {posicao && (
           <>
             <View style={styles.mapBox}>
-              <MapView
-                style={StyleSheet.absoluteFill}
-                region={{
-                  latitude: posicao.latitude,
-                  longitude: posicao.longitude,
-                  latitudeDelta: 0.005,
-                  longitudeDelta: 0.005,
-                }}
-                scrollEnabled={false}
-                zoomEnabled={false}
-              >
-                <Marker coordinate={posicao} title="Seu celular" />
-              </MapView>
+              <MapaOSM
+                latitude={posicao.latitude}
+                longitude={posicao.longitude}
+                precisaoM={posicao.precisaoM}
+                titulo="Seu celular"
+              />
             </View>
             <Text style={[styles.body, { color: theme.text }]}>
               Latitude {posicao.latitude.toFixed(5)} · Longitude {posicao.longitude.toFixed(5)}
@@ -174,7 +323,7 @@ export default function LocalizacaoCadeirinha() {
               A permissão de localização foi negada. Sem ela não dá para mostrar a posição do celular.
             </Text>
             {!estado.podePerguntar && (
-              <TouchableOpacity onPress={() => Linking.openSettings()} style={styles.linkBtn}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openSettings()} style={styles.linkBtn}>
                 <Text style={styles.linkText}>Abrir ajustes do aparelho</Text>
               </TouchableOpacity>
             )}

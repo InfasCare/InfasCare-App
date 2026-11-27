@@ -4,6 +4,7 @@
 // Envolve o Firebase Authentication e cria/lê o perfil do responsável
 // na coleção "usuarios" do Firestore.
 
+import { VERSAO_DOCUMENTOS } from '@/constants/legal';
 import {
   createContext,
   useContext,
@@ -86,6 +87,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email,
       cpf,
       telefone: phone,
+      // Registro do aceite (LGPD art. 8º/14): qual versão dos documentos e quando
+      consentimento: { termosEPrivacidade: true, versao: VERSAO_DOCUMENTOS, aceitoEm: serverTimestamp() },
       criadoEm: serverTimestamp(),
     });
   }

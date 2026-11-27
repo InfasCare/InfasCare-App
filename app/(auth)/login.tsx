@@ -44,10 +44,10 @@ function ErrorAlert({ visible, title, message, onClose, C }) {
           <Text style={[eStyles.title, { color: C.text }]}>{title}</Text>
           <Text style={[eStyles.message, { color: C.textSecondary }]}>{message}</Text>
           <View style={eStyles.btnRow}>
-            <TouchableOpacity style={[eStyles.btnSecondary, { backgroundColor: C.backgroundSoft }]} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={[eStyles.btnSecondary, { backgroundColor: C.backgroundSoft }]} onPress={onClose}>
               <Text style={[eStyles.btnSecondaryText, { color: Brand.purple }]}>Revisar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={eStyles.btnPrimary} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={eStyles.btnPrimary} onPress={onClose}>
               <Text style={eStyles.btnPrimaryText}>Entendi</Text>
             </TouchableOpacity>
           </View>
@@ -221,7 +221,7 @@ export default function LoginScreen() {
         </View>
       </Modal>
 
-      <TouchableOpacity style={styles.backButton} onPress={() => router.back()}>
+      <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={() => router.back()}>
         <ArrowLeft size={24} color={Brand.purple} />
       </TouchableOpacity>
 
@@ -283,7 +283,7 @@ export default function LoginScreen() {
                 value={password}
                 onChangeText={v => { setPassword(v); setErrors((e: any) => ({ ...e, password: undefined })); }}
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setShowPassword(!showPassword)}>
                 {showPassword ? <EyeOff size={20} color={Brand.purple} /> : <Eye size={20} color={Brand.purple} />}
               </TouchableOpacity>
             </View>
@@ -295,25 +295,25 @@ export default function LoginScreen() {
             )}
 
             <View style={styles.row}>
-              <TouchableOpacity style={styles.checkboxArea} onPress={() => setRememberMe(!rememberMe)}>
+              <TouchableOpacity accessibilityRole="button" style={styles.checkboxArea} onPress={() => setRememberMe(!rememberMe)}>
                 <View style={[styles.checkbox, { borderColor: C.border }, rememberMe && styles.checkboxActive]}>
                   {rememberMe && <Check size={14} color="#fff" />}
                 </View>
                 <Text style={[styles.rememberText, { color: C.textSecondary }]}>Lembrar-me</Text>
               </TouchableOpacity>
-              <TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button">
                 <Text style={[styles.forgotPassword, { color: Brand.purple }]}>Esqueci minha senha</Text>
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.buttonPrimary, { backgroundColor: Brand.purple, opacity: isSubmitting ? 0.7 : 1 }]}
               onPress={handleLogin}
               disabled={isSubmitting}
             >
               <Text style={styles.buttonTextPrimary}>{isSubmitting ? 'Entrando...' : 'Entrar'}</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.buttonSecondary, { borderColor: Brand.purple }]} onPress={() => router.push('/(auth)/cadastro')}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.buttonSecondary, { borderColor: Brand.purple }]} onPress={() => router.push('/(auth)/cadastro')}>
               <Text style={[styles.buttonTextSecondary, { color: Brand.purple }]}>Criar conta</Text>
             </TouchableOpacity>
           </View>

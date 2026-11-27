@@ -17,8 +17,8 @@ export const Colors = {
     backgroundCard:  '#FFFFFF',
     // Textos
     text:            '#1a1a2e',
-    textSecondary:   '#8E8EA0',
-    textMuted:       '#9090A8',
+    textSecondary:   '#62627A',   // contraste 5,9:1 sobre branco (antes 3,2:1)
+    textMuted:       '#6B6B85',   // contraste 5,2:1 sobre branco (antes 3,1:1)
     // Bordas / separadores
     border:          '#E8E6F0',
     borderInput:     '#E8E6F0',
@@ -44,7 +44,7 @@ export const Colors = {
     backgroundCard:  '#1C1835',
     text:            '#F0EEFF',
     textSecondary:   '#A09BBF',
-    textMuted:       '#7A7595',
+    textMuted:       '#8F8AAE',   // contraste 5,2:1 sobre o card escuro (antes 3,9:1)
     border:          '#2D2850',
     borderInput:     '#2D2850',
     inputBg:         '#1C1835',

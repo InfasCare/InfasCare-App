@@ -6,37 +6,63 @@
 // ✅ Sons sintéticos gerados em tempo real (sem arquivos externos)
 // ✅ Dark/Light automático + animações Bluetooth
 
-import { useState, useRef, useEffect, useMemo } from 'react';
-import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  useColorScheme, Animated, Modal, TextInput, Platform,
-  StatusBar, Pressable,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-import { Audio } from 'expo-av';
-import {
-  ArrowLeft, Bluetooth, BluetoothOff, Battery,
-  BatteryLow, BatteryMedium, BatteryFull, Thermometer,
-  MoreVertical, Pencil, Trash2, RefreshCw, Plus,
-  CheckCircle2, AlertCircle, Zap, Shield,
-  ChevronRight, X, Check, Star, WifiOff,
-  ScanLine, Loader,
-} from 'lucide-react-native';
-import { Colors, Brand } from '@/constants/theme';
+import { Brand, Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/contexts/I18nContext';
 import {
-  ouvirDispositivos,
   adicionarDispositivo,
   atualizarDispositivo,
-  removerDispositivo,
   definirDispositivoPrincipal,
   estaOnline,
   estadoPresenca,
   formatarDuracao,
+  ouvirDispositivos,
+  removerDispositivo,
 } from '@/services/dispositivos';
+import * as Haptics from 'expo-haptics';
+import { router } from 'expo-router';
+import {
+  AlertCircle,
+  ArrowLeft,
+  BatteryFull,
+  BatteryLow, BatteryMedium,
+  Bluetooth, BluetoothOff,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Loader,
+  MoreVertical, Pencil,
+  Plus,
+  RefreshCw,
+  ScanLine,
+  Shield,
+  Star,
+  Thermometer,
+  Trash2,
+  WifiOff,
+  X,
+  Zap
+} from 'lucide-react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Animated, Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+  useColorScheme,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+// expo-audio substitui o expo-av (o expo-av derruba o app neste SDK). Se faltar, só fica sem som.
+let AudioMod: any = null;
+try {
+  AudioMod = require('expo-audio');
+} catch (_) {}
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 type DeviceStatus = 'conectado' | 'desconectado' | 'pareando';
@@ -87,31 +113,25 @@ function getBatteryInfo(level: number | null) {
 //   disconnect.mp3 → som de desconexão Bluetooth
 // Salvar, renomear, remover e definir principal usam só haptics (sem som).
 
-let connectSound:    Audio.Sound | null = null;
-let disconnectSound: Audio.Sound | null = null;
+let connectSound:    any = null;
+let disconnectSound: any = null;
 
 async function loadSounds() {
   try {
-    await Audio.setAudioModeAsync({
-      playsInSilentModeIOS: false,
-      allowsRecordingIOS: false,
-      staysActiveInBackground: false,
-    });
-    const [c, d] = await Promise.all([
-      Audio.Sound.createAsync(require('@/assets/sounds/connect.mp3'),    { volume: 0.7 }),
-      Audio.Sound.createAsync(require('@/assets/sounds/disconnect.mp3'), { volume: 0.6 }),
-    ]);
-    connectSound    = c.sound;
-    disconnectSound = d.sound;
+    if (!AudioMod) return;
+    await Promise.resolve(AudioMod.setAudioModeAsync?.({ playsInSilentMode: false }));
+    connectSound    = AudioMod.createAudioPlayer(require('@/assets/sounds/connect.mp3'));
+    disconnectSound = AudioMod.createAudioPlayer(require('@/assets/sounds/disconnect.mp3'));
+    connectSound.volume    = 0.7;
+    disconnectSound.volume = 0.6;
   } catch (_) {}
 }
 
-async function playSound(sound: Audio.Sound | null) {
+async function playSound(sound: any) {
   try {
     if (!sound) return;
-    await sound.stopAsync();
-    await sound.setPositionAsync(0);
-    await sound.playAsync();
+    sound.seekTo(0);
+    sound.play();
   } catch (_) {}
 }
 
@@ -237,7 +257,7 @@ function ScanModal({
   const slideAnim = useRef(new Animated.Value(600)).current;
   const bgAnim    = useRef(new Animated.Value(0)).current;
   const scanAnim  = useRef(new Animated.Value(0)).current;
-  const scanLoop  = useRef<Animated.CompositeAnimation>();
+  const scanLoop  = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     if (visible) {
@@ -287,7 +307,7 @@ function ScanModal({
         ]}
         pointerEvents="none"
       />
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
 
       <Animated.View
         style={[
@@ -309,7 +329,7 @@ function ScanModal({
               }
             </Text>
           </View>
-          <TouchableOpacity onPress={onClose} style={[s.closeBtn, { backgroundColor: C.backgroundSoft }]}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={[s.closeBtn, { backgroundColor: C.backgroundSoft }]}>
             <X size={18} color={C.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -354,7 +374,7 @@ function ScanModal({
                       <Text style={[s.foundMac, { color: C.textMuted }]}>{fd.macAddress}</Text>
                     </View>
                   </View>
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[
                       s.connectBtn,
                       {
@@ -394,7 +414,7 @@ function DeviceMenu({
   const isConnected = device.status === 'conectado';
 
   const item = (icon: React.ReactNode, label: string, color: string, onPress: () => void) => (
-    <TouchableOpacity style={s.dropItem} onPress={() => { onClose(); onPress(); }}>
+    <TouchableOpacity accessibilityRole="button" style={s.dropItem} onPress={() => { onClose(); onPress(); }}>
       {icon}
       <Text style={[s.dropText, { color }]}>{label}</Text>
     </TouchableOpacity>
@@ -458,7 +478,7 @@ function DeviceCard({
   };
 
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       onPressIn={() => Animated.spring(scaleAnim, { toValue: 0.985, useNativeDriver: true }).start()}
       onPressOut={() => Animated.spring(scaleAnim, { toValue: 1,    useNativeDriver: true }).start()}
     >
@@ -499,7 +519,7 @@ function DeviceCard({
             )}
           </View>
 
-          <TouchableOpacity onPress={toggleMenu} style={s.menuBtn} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" onPress={toggleMenu} style={s.menuBtn} hitSlop={10}>
             <MoreVertical size={18} color={C.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -541,7 +561,7 @@ function DeviceCard({
             <Text style={[s.footText, { color: C.textMuted }]}>{device.firmware} · {device.macAddress}</Text>
           </View>
           {!isConnected && device.status !== 'pareando' && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={onToggleConnect}
               style={[s.reconBtn, { backgroundColor: Brand.purple + '15', borderColor: Brand.purple + '40' }]}
             >
@@ -577,7 +597,7 @@ function RenameModal({
   return (
     <Modal transparent visible={visible} animationType="none" onRequestClose={onClose}>
       <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#0D0B1E', opacity: bgAnim.interpolate({ inputRange: [0,1], outputRange: [0, 0.6] }) }]} pointerEvents="none" />
-      <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+      <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
       <Animated.View style={[s.sheet, { backgroundColor: C.backgroundCard, transform: [{ translateY: slideAnim }] }]}>
         <View style={[s.sheetHandle, { backgroundColor: C.border }]} />
         <View style={s.sheetHeader}>
@@ -585,7 +605,7 @@ function RenameModal({
             <Text style={[s.sheetTitle, { color: C.text }]}>Renomear dispositivo</Text>
             <Text style={[s.sheetSub, { color: C.textSecondary }]}>Dê um nome fácil de identificar</Text>
           </View>
-          <TouchableOpacity onPress={onClose} style={[s.closeBtn, { backgroundColor: C.backgroundSoft }]}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={[s.closeBtn, { backgroundColor: C.backgroundSoft }]}>
             <X size={18} color={C.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -600,10 +620,10 @@ function RenameModal({
         </View>
         <Text style={[s.charCount, { color: C.textMuted }]}>{value.length}/30</Text>
         <View style={s.btnRow}>
-          <TouchableOpacity style={[s.btnSec, { backgroundColor: C.backgroundSoft, borderColor: C.border }]} onPress={onClose}>
+          <TouchableOpacity accessibilityRole="button" style={[s.btnSec, { backgroundColor: C.backgroundSoft, borderColor: C.border }]} onPress={onClose}>
             <Text style={[s.btnSecText, { color: C.textSecondary }]}>Cancelar</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[s.btnPri, { backgroundColor: Brand.purple }]}
             onPress={async () => {
               await hapticSuccess();
@@ -642,7 +662,7 @@ function RemoveModal({
   return (
     <Modal transparent visible={visible} animationType="none" onRequestClose={onClose}>
       <Animated.View style={[s.overlayCenter, { opacity: opAnim }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
         <Animated.View style={[s.removeCard, { backgroundColor: C.backgroundCard, transform: [{ scale: scaleAnim }] }]}>
           <View style={s.removeIcon}>
             <Trash2 size={32} color="#E53E3E" />
@@ -653,10 +673,10 @@ function RemoveModal({
             {' '}será desvinculado da sua conta.
           </Text>
           <View style={s.btnRow}>
-            <TouchableOpacity style={[s.btnSec, { backgroundColor: C.backgroundSoft, borderColor: C.border }]} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={[s.btnSec, { backgroundColor: C.backgroundSoft, borderColor: C.border }]} onPress={onClose}>
               <Text style={[s.btnSecText, { color: C.textSecondary }]}>Cancelar</Text>
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[s.btnPri, { backgroundColor: '#E53E3E' }]}
               onPress={async () => {
                 await hapticRemove();
@@ -689,7 +709,7 @@ export default function DispositivosScreen() {
   const [scanning, setScanning]       = useState(false);
 
   const scanRotate = useRef(new Animated.Value(0)).current;
-  const scanLoop   = useRef<Animated.CompositeAnimation>();
+  const scanLoop   = useRef<Animated.CompositeAnimation | null>(null);
 
   // Sincroniza a lista de dispositivos com o Firestore, filtrada pelo
   // responsável logado (cada usuário só vê os próprios dispositivos).
@@ -720,7 +740,9 @@ export default function DispositivosScreen() {
   useEffect(() => {
     loadSounds();
     return () => {
-      [connectSound, disconnectSound].forEach(s => s?.unloadAsync().catch(() => {}));
+      [connectSound, disconnectSound].forEach(s => { try { s?.remove?.(); } catch (_) {} });
+      connectSound = null;
+      disconnectSound = null;
     };
   }, []);
 
@@ -796,14 +818,14 @@ export default function DispositivosScreen() {
 
   return (
     <SafeAreaView style={[s.safe, { backgroundColor: C.background }]} edges={['top']}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={C.background} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <View style={[s.header, { borderBottomColor: C.border }]}>
-        <TouchableOpacity onPress={() => router.back()} style={s.backBtn} hitSlop={10}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => router.back()} style={s.backBtn} hitSlop={10}>
           <ArrowLeft size={22} color={C.text} />
         </TouchableOpacity>
         <Text style={[s.headerTitle, { color: C.text }]}>Dispositivos</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={startScan}
           disabled={scanning}
           style={[s.scanBtn, { backgroundColor: scanning ? Brand.purple : Brand.purple + '15', borderColor: Brand.purple + '40' }]}
@@ -862,7 +884,7 @@ export default function DispositivosScreen() {
           ))
         )}
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[s.addBtn, { borderColor: Brand.purple + '50', backgroundColor: Brand.purple + '08' }]}
           onPress={startScan}
         >

@@ -1,4 +1,6 @@
 import AppProviders from '@/components/AppProviders';
+import AlertPopupHost from '@/components/AlertPopupHost';
+import { BleProvider } from '@/contexts/BleContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
@@ -42,17 +44,22 @@ function AuthGate() {
   }
 
   return (
-    <Stack
-      screenOptions={{
-        headerShown: false,
-        animation: 'fade',
-      }}
-    >
-      <Stack.Screen name="index" />
-      <Stack.Screen name="(auth)" />
-      <Stack.Screen name="(tabs)" />
-      <Stack.Screen name="(settings)" />
-    </Stack>
+    <BleProvider>
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade',
+        }}
+      >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="(auth)" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(settings)" />
+        <Stack.Screen name="legal/[doc]" />
+      </Stack>
+      {/* Pop-up + som de alertas novos, sobre qualquer tela */}
+      <AlertPopupHost />
+    </BleProvider>
   );
 }
 

@@ -160,7 +160,7 @@ export default function Criancas() {
         ]}
       >
         <View style={styles.header}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar"
             onPress={voltar}
             style={[styles.backButton, { backgroundColor: theme.backgroundCard }]}
           >
@@ -174,7 +174,7 @@ export default function Criancas() {
             </Text>
           </View>
 
-          <TouchableOpacity onPress={() => setModalCadastro(true)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Adicionar" onPress={() => setModalCadastro(true)}>
             <Ionicons name="add-circle" size={28} color="#7B4DFF" />
           </TouchableOpacity>
         </View>
@@ -277,7 +277,7 @@ export default function Criancas() {
                 telaPequena && styles.actionsSmall,
               ]}
             >
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 activeOpacity={0.82}
                 style={[
                   styles.primaryAction,
@@ -305,7 +305,7 @@ export default function Criancas() {
                 />
               </TouchableOpacity>
 
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 activeOpacity={0.82}
                 style={[
                   styles.secondaryAction,
@@ -339,7 +339,7 @@ export default function Criancas() {
           </Animated.View>
         ))}
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.addBox, { backgroundColor: theme.backgroundCard }]}
           onPress={() => setModalCadastro(true)}
         >
@@ -358,12 +358,12 @@ export default function Criancas() {
           <View style={[styles.modalBox, { backgroundColor: theme.backgroundCard }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>{t('children_addTitle')}</Text>
-              <TouchableOpacity onPress={() => setModalCadastro(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setModalCadastro(false)}>
                 <Ionicons name="close" size={24} color={theme.text} />
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={styles.avatarArea} onPress={() => setModalAvatar(true)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.avatarArea} onPress={() => setModalAvatar(true)}>
               <View style={[styles.avatarLarge, { backgroundColor: theme.accentSoft }]}>
                 <Text style={styles.avatarLargeText}>{foto}</Text>
               </View>
@@ -377,7 +377,7 @@ export default function Criancas() {
             <Input label={t('children_birthLabel')} value={nascimento} onChangeText={setNascimento} placeholder={t('children_birthDatePlaceholder')} theme={theme} />
             <Input label={t('children_sexLabel')} value={sexo} onChangeText={setSexo} placeholder={t('children_sexPlaceholder')} theme={theme} />
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.saveButton, { opacity: isSubmitting ? 0.7 : 1 }]}
               onPress={cadastrarCrianca}
               disabled={isSubmitting}
@@ -393,14 +393,14 @@ export default function Criancas() {
           <View style={[styles.avatarModal, { backgroundColor: theme.backgroundCard }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>{t('children_choosePhoto')}</Text>
-              <TouchableOpacity onPress={() => setModalAvatar(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setModalAvatar(false)}>
                 <Ionicons name="close" size={24} color={theme.text} />
               </TouchableOpacity>
             </View>
 
             <View style={styles.avatarGrid}>
               {AVATARES.map((item) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={item}
                   style={[
                     styles.avatarOption,
@@ -425,7 +425,7 @@ export default function Criancas() {
           <View style={[styles.callModal, { backgroundColor: theme.backgroundCard }]}>
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>{t('children_callResponsible')}</Text>
-              <TouchableOpacity onPress={() => setModalLigacao(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setModalLigacao(false)}>
                 <Ionicons name="close" size={24} color={theme.text} />
               </TouchableOpacity>
             </View>
@@ -436,7 +436,7 @@ export default function Criancas() {
               </Text>
             )}
             {responsaveis.map((resp) => (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={resp.id}
                 style={[styles.responsavelItem, { backgroundColor: theme.backgroundSoft }]}
                 onPress={() => {

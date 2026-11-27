@@ -131,7 +131,7 @@ export default function Responsaveis() {
     <View style={[styles.screen, { backgroundColor: theme.backgroundSoft }]}>
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={voltar} style={[styles.backButton, { backgroundColor: theme.backgroundCard }]}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={voltar} style={[styles.backButton, { backgroundColor: theme.backgroundCard }]}>
             <Ionicons name="chevron-back" size={22} color={theme.text} />
           </TouchableOpacity>
 
@@ -142,7 +142,7 @@ export default function Responsaveis() {
             </Text>
           </View>
 
-          <TouchableOpacity onPress={() => router.push('/(settings)/adicionar-responsavel')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Adicionar" onPress={() => router.push('/(settings)/adicionar-responsavel')}>
             <Ionicons name="add-circle" size={28} color="#7B4DFF" />
           </TouchableOpacity>
         </View>
@@ -152,7 +152,7 @@ export default function Responsaveis() {
             key={`animated-${item.id}`}
             style={[pageStyle, { marginBottom: 14 }]}
           >
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={item.id}
             style={[styles.card, { backgroundColor: theme.backgroundCard }]}
             activeOpacity={0.8}
@@ -199,7 +199,7 @@ export default function Responsaveis() {
         ))}
 
         <Animated.View style={pageStyle}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.addBox, { borderColor: '#A678FF', backgroundColor: theme.backgroundCard }]}
           onPress={() => router.push('/(settings)/adicionar-responsavel')}
         >
@@ -222,7 +222,7 @@ export default function Responsaveis() {
               <>
                 <View style={styles.modalHeader}>
                   <Text style={[styles.modalTitle, { color: theme.text }]}>Informações do responsável</Text>
-                  <TouchableOpacity onPress={() => setSelecionado(null)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setSelecionado(null)}>
                     <Ionicons name="close" size={24} color={theme.text} />
                   </TouchableOpacity>
                 </View>
@@ -250,7 +250,7 @@ export default function Responsaveis() {
                   />
                 </View>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={styles.permissionButton}
                   onPress={() => editarPermissao(selecionado.id)}
                 >
@@ -258,7 +258,7 @@ export default function Responsaveis() {
                   <Text style={styles.permissionText}>Editar permissão</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.deleteButton, { backgroundColor: theme.backgroundSoft }]}
                   onPress={() => solicitarExclusao(selecionado)}
                 >

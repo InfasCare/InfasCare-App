@@ -383,7 +383,7 @@ export default function Configuracoes() {
 function Header({ title, subtitle, theme, onBack }: any) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar"
         style={[styles.backButton, { backgroundColor: theme.backgroundCard }]}
         onPress={onBack}
       >
@@ -455,7 +455,7 @@ function SwitchItem({
 
 function MenuItem({ icon, title, description, onPress, theme }: any) {
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       style={styles.item}
       onPress={onPress}
       activeOpacity={0.75}
@@ -494,7 +494,7 @@ function SelectionModal({
         <View style={[styles.modalCard, { backgroundColor: theme.backgroundCard }]}>
           <View style={styles.modalHeader}>
             <Text style={[styles.modalTitle, { color: theme.text }]}>{title}</Text>
-            <TouchableOpacity onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={onClose}>
               <Ionicons name="close" size={24} color={theme.text} />
             </TouchableOpacity>
           </View>
@@ -503,7 +503,7 @@ function SelectionModal({
             const active = selected === option.value;
 
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={option.value}
                 style={[
                   styles.option,

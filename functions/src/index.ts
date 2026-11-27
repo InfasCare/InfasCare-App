@@ -35,7 +35,7 @@ type Categoria = 'criticos' | 'presenca' | null;
 
 function categoria(tipo: string): Categoria {
   if (tipo === 'critico' || tipo === 'temperatura') return 'criticos';
-  if (tipo === 'informativo') return 'presenca';
+  if (tipo === 'informativo' || tipo === 'sucesso') return 'presenca';
   return null; // outros tipos: só o dono
 }
 
@@ -155,6 +155,44 @@ export const verificarRecibos = onSchedule('every 15 minutes', async () => {
       }
     } catch (e) {
       logger.warn('falha ao consultar recibos', { erro: String(e) });
+    }
+  }
+});
+
+// ── Cadeirinha sem comunicação ────────────────────────────────────────────────
+// O ESP32 não consegue avisar que caiu. Por isso o servidor confere: se o último sinal
+// tem mais de 75 s, cria UM alerta por queda (id determinístico = dispositivo + última leitura).
+// Se a última leitura dizia "criança presente", o alerta é crítico.
+const OFFLINE_MS = 75_000;
+const IGNORAR_APOS_MS = 24 * 60 * 60 * 1000; // dispositivo parado há mais de 24 h: não alertar
+
+export const verificarDispositivos = onSchedule('every 5 minutes', async () => {
+  const agora = Date.now();
+  const snap = await db.collection('dispositivos')
+    .where('lastSeenAt', '<', new Date(agora - OFFLINE_MS))
+    .where('lastSeenAt', '>', new Date(agora - IGNORAR_APOS_MS))
+    .limit(200).get();
+
+  for (const d of snap.docs) {
+    const x = d.data();
+    const dono = String(x.responsavelId ?? '');
+    const visto: number | undefined = x.lastSeenAt?.toMillis?.();
+    if (!dono || !visto) continue;
+    const comCrianca = x.presence === true;
+    const hora = new Date(visto).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
+    try {
+      await db.collection('alertas').doc(`offline-${d.id}-${visto}`).create({
+        type: comCrianca ? 'critico' : 'conexao',
+        title: comCrianca ? 'Cadeirinha sem comunicação (criança estava presente)' : 'Cadeirinha sem comunicação',
+        description: comCrianca
+          ? `Perdemos o contato com a cadeirinha às ${hora}. A última leitura indicava criança presente. Verifique agora.`
+          : `Perdemos o contato com a cadeirinha às ${hora}. O estado atual é desconhecido.`,
+        read: false,
+        responsavelId: dono,
+        criadoEm: FieldValue.serverTimestamp(),
+      });
+    } catch {
+      /* já existe: esta queda já foi avisada */
     }
   }
 });

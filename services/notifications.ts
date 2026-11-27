@@ -48,7 +48,7 @@ export async function sendInfantCareAlert(
       title: alert.title,
       body: alert.body,
       data: alert.data,
-      sound: settings.soundsEnabled ? 'default' : undefined,
+      sound: settings.soundsEnabled,   // true = som padrão do sistema
       priority: alert.critical
         ? Notifications.AndroidNotificationPriority.MAX
         : Notifications.AndroidNotificationPriority.DEFAULT,

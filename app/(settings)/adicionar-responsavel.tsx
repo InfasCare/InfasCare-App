@@ -127,7 +127,7 @@ export default function AdicionarResponsavel() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar"
           onPress={voltar}
           style={[styles.backButton, { backgroundColor: theme.backgroundCard }]}
         >
@@ -146,7 +146,7 @@ export default function AdicionarResponsavel() {
         <View style={{ width: 36 }} />
       </View>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={styles.avatarArea}
         onPress={() => setModalEmoji(true)}
         activeOpacity={0.8}
@@ -169,7 +169,7 @@ export default function AdicionarResponsavel() {
         Tipo de acesso
       </Text>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.permissionSelect, { backgroundColor: theme.backgroundCard, borderColor: theme.borderInput }]}
         onPress={() => setModalPermissao(true)}
         activeOpacity={0.8}
@@ -263,7 +263,7 @@ export default function AdicionarResponsavel() {
         />
       </View>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.inviteButton, { opacity: isSubmitting ? 0.7 : 1 }]}
         onPress={handleConvidar}
         disabled={isSubmitting}
@@ -271,7 +271,7 @@ export default function AdicionarResponsavel() {
         <Text style={styles.inviteText}>{isSubmitting ? 'Enviando...' : 'Convidar responsável'}</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={voltar}>
+      <TouchableOpacity accessibilityRole="button" onPress={voltar}>
         <Text style={styles.cancelText}>Cancelar</Text>
       </TouchableOpacity>
 
@@ -283,14 +283,14 @@ export default function AdicionarResponsavel() {
                 Escolha um avatar
               </Text>
 
-              <TouchableOpacity onPress={() => setModalEmoji(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setModalEmoji(false)}>
                 <Ionicons name="close" size={24} color={theme.text} />
               </TouchableOpacity>
             </View>
 
             <View style={styles.emojiGrid}>
               {EMOJIS.map((item) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={item}
                   style={[
                     styles.emojiOption,
@@ -318,7 +318,7 @@ export default function AdicionarResponsavel() {
                 Escolha a permissão
               </Text>
 
-              <TouchableOpacity onPress={() => setModalPermissao(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={() => setModalPermissao(false)}>
                 <Ionicons name="close" size={24} color={theme.text} />
               </TouchableOpacity>
             </View>
@@ -327,7 +327,7 @@ export default function AdicionarResponsavel() {
               const ativo = tipoAcesso === item.titulo;
 
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   key={item.titulo}
                   style={[
                     styles.permissionItem,

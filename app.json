@@ -7,7 +7,6 @@
     "icon": "./assets/images/icone.png",
     "scheme": "infascareapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "primaryColor": "#6A5AE0",
     "ios": {
       "supportsTablet": false,
@@ -26,16 +25,18 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "softwareKeyboardLayoutMode": "pan",
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "statusBar": {
-        "backgroundColor": "#0D0B1E",
-        "barStyle": "light-content"
-      },
-      "navigationBar": {
-        "backgroundColor": "#FFFFFF",
-        "barStyle": "dark-content"
-      }
+      "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.BLUETOOTH",
+        "android.permission.BLUETOOTH_ADMIN",
+        "android.permission.BLUETOOTH_CONNECT",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "output": "static",
@@ -61,11 +62,32 @@
           "locationWhenInUsePermissionText": "O InfasCare usa a localização do seu celular para mostrá-la na tela de localização. Ela não é enviada nem guardada nos servidores."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": false,
+          "modes": [],
+          "bluetoothAlwaysPermission": "O InfasCare usa o Bluetooth para detectar se a cadeirinha está perto do seu celular."
+        }
+      ],
+      "expo-audio",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "ccb50406-505e-4959-9283-4a18d5431c65"
+      }
+    },
+    "owner": "letiborges"
   }
 }

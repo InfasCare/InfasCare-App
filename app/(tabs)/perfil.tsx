@@ -173,13 +173,13 @@ export default function Perfil() {
       >
         <FadeSlideIn delay={0}>
           <View style={styles.header}>
-            <TouchableOpacity onPress={() => router.back()}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()}>
               <Ionicons name="chevron-back" size={24} color={theme.text} />
             </TouchableOpacity>
 
             <Text style={[styles.headerTitle, { color: theme.text }]}>{t('profile_title')}</Text>
 
-            <TouchableOpacity onPress={abrirEdicao}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Editar" onPress={abrirEdicao}>
               <Ionicons name="pencil" size={20} color={theme.text} />
             </TouchableOpacity>
           </View>
@@ -287,7 +287,7 @@ export default function Perfil() {
 
       <Modal visible={editando} transparent animationType="none" onRequestClose={fecharEdicao}>
         <Animated.View style={[styles.modalOverlay, { opacity: modalAnim }]}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={fecharEdicao} />
+          <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={fecharEdicao} />
 
           <Animated.View
             style={[
@@ -298,7 +298,7 @@ export default function Perfil() {
             <View style={styles.modalHeader}>
               <Text style={[styles.modalTitle, { color: theme.text }]}>{t('profile_editTitle')}</Text>
 
-              <TouchableOpacity onPress={fecharEdicao}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Fechar" onPress={fecharEdicao}>
                 <Ionicons name="close" size={24} color={theme.text} />
               </TouchableOpacity>
             </View>
@@ -404,7 +404,7 @@ function PressScale({
   const scale = useRef(new Animated.Value(1)).current;
 
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       onPressIn={() =>
         Animated.spring(scale, {
           toValue: scaleTo,
@@ -485,7 +485,7 @@ function MenuItem({
   const rotateDeg = rotate.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] });
 
   return (
-    <Pressable
+    <Pressable accessibilityRole="button"
       onPressIn={() =>
         Animated.spring(scale, {
           toValue: 0.97,

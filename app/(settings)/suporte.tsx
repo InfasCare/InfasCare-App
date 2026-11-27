@@ -78,7 +78,7 @@ export default function Suporte() {
         >
           {/* HEADER */}
           <View style={styles.header}>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar"
               activeOpacity={0.75}
               style={[
                 styles.back,
@@ -166,7 +166,7 @@ export default function Suporte() {
           })}
 
           {/* FEEDBACK */}
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             activeOpacity={0.75}
             style={[
               styles.feedback,
@@ -263,7 +263,7 @@ function FAQItem({
   const contentOpacity = contentHeight;
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button"
       activeOpacity={0.9}
       style={[
         styles.card,

@@ -76,7 +76,7 @@ export default function AlterarSenha() {
             onChange={setConfirmar}
             theme={theme}
           />
-          <TouchableOpacity style={styles.button} onPress={salvar}>
+          <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={salvar}>
             <Text style={styles.buttonText}>Salvar nova senha</Text>
           </TouchableOpacity>
         </View>
@@ -97,7 +97,7 @@ export default function AlterarSenha() {
 function Header({ theme }: any) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar"
         style={[styles.back, { backgroundColor: theme.backgroundCard }]}
         onPress={() =>
           router.canGoBack()

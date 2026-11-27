@@ -41,3 +41,13 @@ app-example
 # generated native folders
 /ios
 /android
+
+# ── Segredos e builds (adicionado) ──
+secrets.h
+.env
+.env.*
+*.keystore
+google-services.json
+GoogleService-Info.plist
+*.apk
+*.aab

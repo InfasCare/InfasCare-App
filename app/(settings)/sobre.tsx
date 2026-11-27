@@ -71,7 +71,7 @@ export default function Sobre() {
       >
         {/* HEADER */}
         <View style={styles.header}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar"
             activeOpacity={0.75}
             style={[
               styles.back,

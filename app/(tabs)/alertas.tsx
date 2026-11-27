@@ -163,7 +163,7 @@ function AlertCard({
       {/* ── Glow pulsante atrás do card ── */}
       {!alert.read && <CardGlow color={cfg.ledColor} />}
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.9}
         onPress={onPress}
         onPressIn={handlePressIn}
@@ -255,7 +255,7 @@ function FilterModal({
     <Modal transparent visible={visible} animationType="none" onRequestClose={onClose}>
       {/* Overlay */}
       <Animated.View style={[styles.modalOverlay, { opacity: bgOpacity }]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        <Pressable accessibilityRole="button" style={StyleSheet.absoluteFill} onPress={onClose} />
       </Animated.View>
 
       {/* Sheet */}
@@ -271,7 +271,7 @@ function FilterModal({
         {/* Header */}
         <View style={styles.sheetHeader}>
           <Text style={[styles.sheetTitle, { color: C.text }]}>{t('alerts_filterModalTitle')}</Text>
-          <TouchableOpacity onPress={onClose} style={styles.sheetClose}>
+          <TouchableOpacity accessibilityRole="button" onPress={onClose} style={styles.sheetClose}>
             <X size={20} color={C.textSecondary} />
           </TouchableOpacity>
         </View>
@@ -286,7 +286,7 @@ function FilterModal({
             const isOn = selected.includes(opt.key);
             const cfg  = ALERT_CONFIG[opt.key];
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={opt.key}
                 onPress={() => onToggle(opt.key)}
                 style={[
@@ -313,13 +313,13 @@ function FilterModal({
 
         {/* Botões */}
         <View style={styles.filterBtnRow}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.filterBtnSecondary, { borderColor: C.border, backgroundColor: C.backgroundSoft }]}
             onPress={onClear}
           >
             <Text style={[styles.filterBtnSecondaryText, { color: C.textSecondary }]}>{t('alerts_clearFilters')}</Text>
           </TouchableOpacity>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.filterBtnPrimary, { backgroundColor: Brand.purple }]}
             onPress={onApply}
           >
@@ -415,7 +415,7 @@ export default function AlertasScreen() {
           )}
         </View>
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => { setSelectedFilters(appliedFilters); setFilterVisible(true); }}
           style={[
             styles.filterBtn,
@@ -442,7 +442,7 @@ export default function AlertasScreen() {
         {TABS.map(tab => {
           const isActive = activeTab === tab.key;
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={tab.key}
               onPress={() => setActiveTab(tab.key)}
               style={[

@@ -21,7 +21,7 @@ export default function Feedback() {
     <View style={[styles.screen, { backgroundColor: theme.backgroundSoft }]}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar"
             style={[styles.back, { backgroundColor: theme.backgroundCard }]}
             onPress={() =>
               router.canGoBack()
@@ -55,7 +55,7 @@ export default function Feedback() {
               },
             ]}
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={styles.button}
             onPress={() => {
               if (message.trim().length >= 5) {

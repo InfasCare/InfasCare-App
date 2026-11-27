@@ -47,14 +47,14 @@ export default function WelcomeScreen() {
         Acompanhe e proteja seu maior amor em tempo real.
       </Text>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.buttonPrimary, { backgroundColor: Brand.purple }]}
         onPress={() => router.push('/(auth)/login')}
       >
         <Text style={styles.buttonTextPrimary}>Entrar</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         style={[styles.buttonSecondary, { borderColor: Brand.purple }]}
         onPress={() => router.push('/(auth)/cadastro')}
       >

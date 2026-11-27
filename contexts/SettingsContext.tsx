@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as LocalAuthentication from 'expo-local-authentication';
 import * as Location from 'expo-location';
+import { emFila } from '@/services/permissoesFila';
 import {
   createContext,
   ReactNode,
@@ -135,7 +136,8 @@ async function configureAndroidNotificationChannels(
         name: 'InfasCare',
         description: 'Notificações gerais do aplicativo',
         importance: Notifications.AndroidImportance.DEFAULT,
-        sound: settings.soundsEnabled ? 'default' : undefined,
+        // som padrão do sistema quando ligado (omitido); null = canal silencioso
+        ...(settings.soundsEnabled ? {} : { sound: null }),
         enableVibrate: settings.vibrationEnabled,
         vibrationPattern: settings.vibrationEnabled
           ? [0, 250, 180, 250]
@@ -152,7 +154,8 @@ async function configureAndroidNotificationChannels(
         description:
           'Alertas importantes relacionados à segurança da cadeirinha',
         importance: Notifications.AndroidImportance.MAX,
-        sound: settings.soundsEnabled ? 'default' : undefined,
+        // som padrão do sistema quando ligado (omitido); null = canal silencioso
+        ...(settings.soundsEnabled ? {} : { sound: null }),
         enableVibrate: settings.vibrationEnabled,
         vibrationPattern: settings.vibrationEnabled
           ? [0, 400, 200, 400, 200, 500]
@@ -180,7 +183,7 @@ export function SettingsProvider({
   const [hydrated, setHydrated] = useState(false);
 
   const [currentSystemScheme, setCurrentSystemScheme] =
-    useState<ColorSchemeName>(Appearance.getColorScheme());
+    useState<'light' | 'dark'>(Appearance.getColorScheme() ?? 'light');
 
   const isExpoGo = checkExpoGo();
 
@@ -190,7 +193,7 @@ export function SettingsProvider({
   useEffect(() => {
     const appearanceSubscription =
       Appearance.addChangeListener(({ colorScheme }) => {
-        setCurrentSystemScheme(colorScheme);
+        setCurrentSystemScheme(colorScheme ?? 'light');
       });
 
     return () => {
@@ -207,7 +210,7 @@ export function SettingsProvider({
       'change',
       (state) => {
         if (state === 'active') {
-          setCurrentSystemScheme(Appearance.getColorScheme());
+          setCurrentSystemScheme(Appearance.getColorScheme() ?? 'light');
         }
       },
     );
@@ -374,13 +377,15 @@ export function SettingsProvider({
 
         if (finalStatus !== 'granted') {
           const requestedPermission =
-            await Notifications.requestPermissionsAsync({
-              ios: {
-                allowAlert: true,
-                allowBadge: true,
-                allowSound: true,
-              },
-            });
+            await emFila(() =>
+              Notifications.requestPermissionsAsync({
+                ios: {
+                  allowAlert: true,
+                  allowBadge: true,
+                  allowSound: true,
+                },
+              }),
+            );
 
           finalStatus = requestedPermission.status;
         }
@@ -439,7 +444,7 @@ export function SettingsProvider({
 
         if (finalStatus !== 'granted') {
           const requestedPermission =
-            await Location.requestForegroundPermissionsAsync();
+            await emFila(() => Location.requestForegroundPermissionsAsync());
 
           finalStatus = requestedPermission.status;
         }

@@ -136,10 +136,12 @@ function Pressable({
   onPress,
   style,
   children,
+  accessibilityLabel,
 }: {
   onPress?: () => void;
   style?: any;
   children: React.ReactNode;
+  accessibilityLabel?: string;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
 
@@ -148,7 +150,7 @@ function Pressable({
 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
-      <TouchableOpacity activeOpacity={0.9} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} style={style}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={accessibilityLabel} activeOpacity={0.9} onPress={onPress} onPressIn={pressIn} onPressOut={pressOut} style={style}>
         {children}
       </TouchableOpacity>
     </Animated.View>
@@ -205,7 +207,7 @@ export default function HomeScreen() {
       >
         {/* ── Header ── */}
         <View style={styles.header}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.iconBtn, { backgroundColor: C.backgroundSoft }]}
             onPress={() => router.push('/(settings)/configuracoes' as any)}
           >
@@ -217,7 +219,7 @@ export default function HomeScreen() {
             <Text style={[styles.greetingSub, { color: C.textSecondary }]}>{t('home_greetingSub')}</Text>
           </View>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.iconBtn, { backgroundColor: C.backgroundSoft }]}
             onPress={() => router.push('/(tabs)/alertas' as any)}
           >
@@ -229,6 +231,7 @@ export default function HomeScreen() {
         {/* ── Card hero: Status da cadeirinha ── */}
         <FadeInUp delay={50}>
           <Pressable
+            accessibilityLabel={`${heroTitle}. ${heroSub}`}
             style={[styles.heroCard, cardShadow]}
             onPress={() => router.push('/(settings)/monitoramento' as any)}
           >

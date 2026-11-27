@@ -13,6 +13,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { emFila } from '@/services/permissoesFila';
 
 export type ResultadoPush =
   | 'registrado'
@@ -37,7 +38,7 @@ async function obterToken(pedirPermissao: boolean): Promise<{ token?: string; re
   const Notifications = await import('expo-notifications');
   let { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted' && pedirPermissao) {
-    status = (await Notifications.requestPermissionsAsync()).status;
+    status = (await emFila(() => Notifications.requestPermissionsAsync())).status;
   }
   if (status !== 'granted') return { resultado: 'permissao-negada' };
 

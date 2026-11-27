@@ -215,7 +215,7 @@ export default function MonitoramentoScreen() {
 
       {/* ── Header ── */}
       <View style={styles.header}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           style={[styles.backBtn, { backgroundColor: C.backgroundSoft }]}
           onPress={() => router.back()}
         >
@@ -273,7 +273,7 @@ export default function MonitoramentoScreen() {
 
         {/* ── Botão: Ver histórico ── */}
         <FadeInUp delay={340} style={{ marginTop: 28 }}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             activeOpacity={0.9}
             style={styles.historyBtn}
             onPress={() => router.push('/(tabs)/historico' as any)}

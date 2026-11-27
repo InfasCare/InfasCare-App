@@ -9,6 +9,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { TextInputMask } from 'react-native-masked-text';
 import { Colors, Brand } from '@/constants/theme';
 import { useAuth, traduzErroFirebase } from '@/contexts/AuthContext';
+import { useSettings } from '@/contexts/SettingsContext';
 
 // ─── Partícula de confetti ────────────────────────────────────────────────────
 function Particle({ color, startX, delay, size = 8 }) {
@@ -190,10 +191,10 @@ function ErrorAlert({ visible, title, message, onClose, C }) {
           <Text style={[eStyles.title, { color: C.text }]}>{title}</Text>
           <Text style={[eStyles.message, { color: C.textSecondary }]}>{message}</Text>
           <View style={eStyles.btnRow}>
-            <TouchableOpacity style={[eStyles.btnSecondary, { backgroundColor: C.backgroundSoft }]} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={[eStyles.btnSecondary, { backgroundColor: C.backgroundSoft }]} onPress={onClose}>
               <Text style={[eStyles.btnSecondaryText, { color: Brand.purple }]}>Revisar</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={eStyles.btnPrimary} onPress={onClose}>
+            <TouchableOpacity accessibilityRole="button" style={eStyles.btnPrimary} onPress={onClose}>
               <Text style={eStyles.btnPrimaryText}>Entendi</Text>
             </TouchableOpacity>
           </View>
@@ -246,6 +247,7 @@ export default function CadastroScreen() {
   const C = Colors[scheme];
 
   const { signUp } = useAuth();
+  const { updateSetting } = useSettings();
 
   const [form, setForm] = useState({ name: '', email: '', cpf: '', phone: '', password: '', confirm: '' });
   const [errors, setErrors] = useState<any>({});
@@ -299,6 +301,7 @@ export default function CadastroScreen() {
         cpf: form.cpf.replace(/\D/g, ''),
         phone: form.phone.replace(/\D/g, ''),
       });
+      updateSetting('criticalAlertsEnabled', notifications);
       setShowSuccess(true);
     } catch (error: any) {
       // Log completo no terminal do Expo, para facilitar o diagnóstico
@@ -323,7 +326,7 @@ export default function CadastroScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.container, { backgroundColor: C.backgroundSoft }]}>
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-          <TouchableOpacity onPress={() => router.back()} style={styles.backButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Voltar" onPress={() => router.back()} style={styles.backButton}>
             <View style={[styles.backCircle, { backgroundColor: C.accentSoft }]}>
               <Ionicons name="arrow-back" size={20} color={Brand.purple} />
             </View>
@@ -373,7 +376,7 @@ export default function CadastroScreen() {
               <Ionicons name="lock-closed-outline" size={20} color={errors.password ? Brand.error : Brand.purple} />
               <TextInput placeholder="Senha" placeholderTextColor={C.textMuted} style={[styles.input, { color: C.text }]}
                 secureTextEntry={secureText} value={form.password} onChangeText={(v: string) => setForm(f => ({ ...f, password: v }))} />
-              <TouchableOpacity onPress={() => setSecureText(!secureText)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mostrar ou ocultar a senha" onPress={() => setSecureText(!secureText)}>
                 <Ionicons name={secureText ? 'eye-off-outline' : 'eye-outline'} size={20} color={Brand.purple} />
               </TouchableOpacity>
             </View>
@@ -386,7 +389,7 @@ export default function CadastroScreen() {
               <Ionicons name="lock-closed-outline" size={20} color={errors.confirm ? Brand.error : Brand.purple} />
               <TextInput placeholder="Confirmar senha" placeholderTextColor={C.textMuted} style={[styles.input, { color: C.text }]}
                 secureTextEntry={secureConfirm} value={form.confirm} onChangeText={(v: string) => setForm(f => ({ ...f, confirm: v }))} />
-              <TouchableOpacity onPress={() => setSecureConfirm(!secureConfirm)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mostrar ou ocultar a senha" onPress={() => setSecureConfirm(!secureConfirm)}>
                 <Ionicons name={secureConfirm ? 'eye-off-outline' : 'eye-outline'} size={20} color={Brand.purple} />
               </TouchableOpacity>
             </View>
@@ -409,7 +412,7 @@ export default function CadastroScreen() {
               trackColor={{ false: C.border, true: Brand.purple }} thumbColor="#fff" />
           </View>
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.termsRow, { backgroundColor: C.backgroundCard, borderColor: errors.terms ? Brand.error : C.border }]}
             onPress={() => setAcceptedTerms(!acceptedTerms)} activeOpacity={0.8}
           >
@@ -417,10 +420,11 @@ export default function CadastroScreen() {
               {acceptedTerms && <Ionicons name="checkmark" size={14} color="#fff" />}
             </View>
             <Text style={[styles.termsText, { color: C.textSecondary }]}>
-              Li e concordo com os{' '}
-              <Text style={styles.linkText} onPress={() => Linking.openURL('https://seu-site.com/termos')}>Termos de Uso</Text>
+              Declaro ser pai, mãe ou responsável legal das crianças que vou cadastrar, li e concordo com os{' '}
+              <Text style={styles.linkText} accessibilityRole="link" onPress={() => router.push('/legal/termos' as any)}>Termos de Serviço</Text>
               {' '}e a{' '}
-              <Text style={styles.linkText} onPress={() => Linking.openURL('https://seu-site.com/privacidade')}>Política de Privacidade (LGPD)</Text>.
+              <Text style={styles.linkText} accessibilityRole="link" onPress={() => router.push('/legal/privacidade' as any)}>Política de Privacidade (LGPD)</Text>
+              , e consinto com o tratamento dos dados da criança para esta finalidade.
             </Text>
           </TouchableOpacity>
           {!!errors.terms && (
@@ -430,7 +434,7 @@ export default function CadastroScreen() {
             </View>
           )}
 
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[styles.button, { opacity: isSubmitting ? 0.7 : 1 }]}
             onPress={handleSubmit}
             activeOpacity={0.85}
@@ -440,7 +444,7 @@ export default function CadastroScreen() {
             <Text style={styles.buttonText}>{isSubmitting ? 'Criando conta...' : 'Criar conta'}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => router.push('/(auth)/login')} style={{ paddingVertical: 4 }}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => router.push('/(auth)/login')} style={{ paddingVertical: 4 }}>
             <Text style={[styles.footerText, { color: C.textMuted }]}>
               Já possui conta?{'  '}
               <Text style={[styles.loginLink, { color: Brand.purple }]}>Entrar</Text>

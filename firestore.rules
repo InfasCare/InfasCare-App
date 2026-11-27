@@ -18,7 +18,23 @@ service cloud.firestore {
       allow read: if request.auth != null
                    && (resource.data.donoId == request.auth.uid
                        || resource.data.destinatarioUid == request.auth.uid);
-      allow write: if false;
+      // criar/alterar: só a Cloud Function. O dono pode apagar (exclusão de conta).
+      allow create, update: if false;
+      allow delete: if request.auth != null && resource.data.donoId == request.auth.uid;
+    }
+
+    // Solicitações de titulares (LGPD): o usuário cria e acompanha as próprias;
+    // só a equipe (Console/Admin SDK) muda o estado e responde.
+    match /solicitacoesLGPD/{docId} {
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+                     && request.resource.data.uid == request.auth.uid
+                     && request.resource.data.tipo in ['acesso', 'correcao', 'exclusao', 'revogacao',
+                                                       'informacoes', 'portabilidade', 'contato']
+                     && request.resource.data.estado in ['recebida', 'concluida']
+                     && request.resource.data.mensagem is string
+                     && request.resource.data.mensagem.size() <= 2000;
+      allow update, delete: if false;
     }
 
     // Crianças cadastradas — só o responsável dono (responsavelId) acessa
