@@ -2,6 +2,8 @@ import AppProviders from '@/components/AppProviders';
 import AlertPopupHost from '@/components/AlertPopupHost';
 import { BleProvider } from '@/contexts/BleContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -18,6 +20,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 // usuário deslogado é levado para (auth); usuário logado é tirado de (auth)/raiz.
 function AuthGate() {
   const { user, loading } = useAuth();
+  const scheme = useColorScheme();
   const segments = useSegments();
   const router = useRouter();
 
@@ -44,6 +47,7 @@ function AuthGate() {
   }
 
   return (
+    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
     <BleProvider>
       <Stack
         screenOptions={{
@@ -60,6 +64,7 @@ function AuthGate() {
       {/* Pop-up + som de alertas novos, sobre qualquer tela */}
       <AlertPopupHost />
     </BleProvider>
+    </ThemeProvider>
   );
 }
 

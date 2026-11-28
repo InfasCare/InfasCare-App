@@ -1,8 +1,9 @@
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity,
   ScrollView, KeyboardAvoidingView, Platform, Switch,
-  Linking, Animated, Modal, Easing, useColorScheme,
+  Linking, Animated, Modal, Easing,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';

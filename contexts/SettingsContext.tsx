@@ -10,14 +10,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
-  AppState,
-  Appearance,
-  ColorSchemeName,
   Linking,
   Platform,
+  useColorScheme,
 } from 'react-native';
 
 export type AppLanguage = 'pt' | 'en' | 'es';
@@ -63,6 +62,22 @@ type SettingsContextValue = {
 };
 
 const STORAGE_KEY = '@InfasCare:settings:v1';
+
+/**
+ * Chave GLOBAL do aparelho para o idioma escolhido.
+ * É independente de user.uid e NUNCA deve ser apagada no logout.
+ */
+const GLOBAL_LANGUAGE_KEY = '@infascare:language';
+export const LANGUAGE_STORAGE_KEY = GLOBAL_LANGUAGE_KEY;
+
+const VALID_LANGUAGES: AppLanguage[] = ['pt', 'en', 'es'];
+
+function isValidLanguage(value: unknown): value is AppLanguage {
+  return (
+    typeof value === 'string' &&
+    (VALID_LANGUAGES as string[]).includes(value)
+  );
+}
 
 export const DEFAULT_SETTINGS: SettingsState = {
   notificationsEnabled: false,
@@ -182,43 +197,14 @@ export function SettingsProvider({
 
   const [hydrated, setHydrated] = useState(false);
 
-  const [currentSystemScheme, setCurrentSystemScheme] =
-    useState<'light' | 'dark'>(Appearance.getColorScheme() ?? 'light');
+  // Sempre aponta para o estado mais recente (evita sobrescrever com valor antigo)
+  const settingsRef = useRef<SettingsState>(DEFAULT_SETTINGS);
+
+  // Somente leitura: tema do aparelho (o app NUNCA força o esquema nativo —
+  // Appearance.setColorScheme causa NullPointerException no Android/Expo Go).
+  const systemScheme = useColorScheme();
 
   const isExpoGo = checkExpoGo();
-
-  /**
-   * Monitora mudanças do tema do próprio aparelho.
-   */
-  useEffect(() => {
-    const appearanceSubscription =
-      Appearance.addChangeListener(({ colorScheme }) => {
-        setCurrentSystemScheme(colorScheme ?? 'light');
-      });
-
-    return () => {
-      appearanceSubscription.remove();
-    };
-  }, []);
-
-  /**
-   * Atualiza novamente o tema quando o aplicativo volta
-   * para primeiro plano.
-   */
-  useEffect(() => {
-    const appStateSubscription = AppState.addEventListener(
-      'change',
-      (state) => {
-        if (state === 'active') {
-          setCurrentSystemScheme(Appearance.getColorScheme() ?? 'light');
-        }
-      },
-    );
-
-    return () => {
-      appStateSubscription.remove();
-    };
-  }, []);
 
   /**
    * Carrega as configurações salvas.
@@ -243,6 +229,22 @@ export function SettingsProvider({
         }
 
         /*
+         * O idioma vem da chave global do aparelho. Ela tem prioridade
+         * sobre o JSON de configurações (que pode estar vazio/antigo).
+         */
+        const savedLanguage =
+          await AsyncStorage.getItem(GLOBAL_LANGUAGE_KEY);
+
+        if (isValidLanguage(savedLanguage)) {
+          nextSettings = { ...nextSettings, language: savedLanguage };
+        } else if (!isValidLanguage(nextSettings.language)) {
+          nextSettings = {
+            ...nextSettings,
+            language: DEFAULT_SETTINGS.language,
+          };
+        }
+
+        /*
          * O Expo Go não suporta a configuração de push remoto.
          * Portanto, a chave não deve aparecer como ativa nele.
          */
@@ -254,6 +256,7 @@ export function SettingsProvider({
         }
 
         if (mounted) {
+          settingsRef.current = nextSettings;
           setSettings(nextSettings);
 
           await configureAndroidNotificationChannels(
@@ -289,12 +292,21 @@ export function SettingsProvider({
   const persistSettings = useCallback(
     async (nextSettings: SettingsState) => {
       try {
+        settingsRef.current = nextSettings;
         setSettings(nextSettings);
 
         await AsyncStorage.setItem(
           STORAGE_KEY,
           JSON.stringify(nextSettings),
         );
+
+        // Idioma também na chave global do aparelho (independe do usuário)
+        if (isValidLanguage(nextSettings.language)) {
+          await AsyncStorage.setItem(
+            GLOBAL_LANGUAGE_KEY,
+            nextSettings.language,
+          );
+        }
       } catch (error) {
         console.warn(
           'Não foi possível salvar as configurações:',
@@ -315,8 +327,12 @@ export function SettingsProvider({
       key: K,
       value: SettingsState[K],
     ) => {
+      if (key === 'language' && !isValidLanguage(value)) {
+        return;
+      }
+
       const nextSettings: SettingsState = {
-        ...settings,
+        ...settingsRef.current,
         [key]: value,
       };
 
@@ -332,7 +348,7 @@ export function SettingsProvider({
         );
       }
     },
-    [persistSettings, settings],
+    [persistSettings],
   );
 
   /**
@@ -632,6 +648,8 @@ export function SettingsProvider({
     useCallback(async (): Promise<void> => {
       try {
         await AsyncStorage.removeItem(STORAGE_KEY);
+        // Ação explícita do usuário ("Restaurar configurações"); o logout NÃO passa por aqui.
+        await AsyncStorage.removeItem(GLOBAL_LANGUAGE_KEY);
 
         const nextSettings = {
           ...DEFAULT_SETTINGS,
@@ -640,6 +658,7 @@ export function SettingsProvider({
           biometricsEnabled: false,
         };
 
+        settingsRef.current = nextSettings;
         setSettings(nextSettings);
 
         await configureAndroidNotificationChannels(
@@ -658,7 +677,7 @@ export function SettingsProvider({
    */
   const resolvedColorScheme: 'light' | 'dark' =
     settings.themeMode === 'system'
-      ? currentSystemScheme === 'dark'
+      ? systemScheme === 'dark'
         ? 'dark'
         : 'light'
       : settings.themeMode;

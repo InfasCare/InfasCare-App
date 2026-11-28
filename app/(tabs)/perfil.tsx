@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { useTheme } from '@/hooks/use-theme-color';
 import { useAuth } from '@/contexts/AuthContext';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useI18n } from '@/contexts/I18nContext';
 
@@ -40,34 +40,40 @@ type PerfilData = {
 
 export default function Perfil() {
   const theme = useTheme();
-  const { user, logout } = useAuth();
+  const { user, logout, nome: nomeConta } = useAuth();
   const { t } = useI18n();
 
   // Dados reais da conta (Auth + coleção "usuarios"); nada de dados de exemplo.
   const [perfil, setPerfil] = useState<PerfilData>({
-    nome: user?.displayName ?? '',
+    nome: nomeConta,
     email: user?.email ?? '',
     telefone: '',
     endereco: '',
     responsavel: 'Responsável principal',
   });
 
+  // Perfil em tempo real (usuarios/{uid}); o nome também vem do AuthContext
+  // (Firestore → displayName → prefixo do e-mail) enquanto o documento carrega.
+  useEffect(() => {
+    setPerfil((atual) => ({ ...atual, nome: nomeConta, email: user?.email ?? atual.email }));
+  }, [nomeConta, user?.email]);
+
   useEffect(() => {
     if (!user) return;
-    let ativo = true;
-    getDoc(doc(db, 'usuarios', user.uid))
-      .then((snap) => {
-        if (!ativo || !snap.exists()) return;
+    return onSnapshot(
+      doc(db, 'usuarios', user.uid),
+      (snap) => {
+        if (!snap.exists()) return;
         const d = snap.data();
         setPerfil((atual) => ({
           ...atual,
-          nome: d.nome ?? atual.nome,
+          nome: typeof d.nome === 'string' && d.nome.trim() ? d.nome.trim() : atual.nome,
           telefone: d.telefone ?? '',
           endereco: d.endereco ?? '',
         }));
-      })
-      .catch((error) => console.error('Erro ao carregar perfil (InfasCare):', error));
-    return () => { ativo = false; };
+      },
+      (error) => console.error('Erro ao carregar perfil (InfasCare):', error),
+    );
   }, [user]);
 
   const [editando, setEditando] = useState(false);

@@ -2,10 +2,11 @@
 // Tela de Início – InfasCare
 // Status da cadeirinha em tempo real + resumo de sensores + atalho para monitoramento
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Image, Animated, Easing, useColorScheme, Platform, StatusBar,
+  Image, Animated, Easing, Platform, StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -13,6 +14,7 @@ import {
   Menu, Bell, Check, Thermometer, User, MapPin, ShieldCheck, ChevronRight,
 } from 'lucide-react-native';
 import { Colors, Brand } from '@/constants/theme';
+import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/contexts/I18nContext';
 import { useDispositivoPrincipal } from '@/hooks/useDispositivoPrincipal';
 import { formatarDuracao } from '@/services/dispositivos';
@@ -164,6 +166,12 @@ export default function HomeScreen() {
   const isDark = scheme === 'dark';
   const router = useRouter();
   const { t } = useI18n();
+  const { nome } = useAuth();
+  // Primeiro nome do responsável (Firestore → displayName → prefixo do e-mail)
+  const primeiroNome = nome.split(/\s+/)[0] ?? '';
+  const saudacao = primeiroNome
+    ? t('home_greeting').replace('{nome}', primeiroNome)
+    : t('home_greeting').replace(', {nome}', '');
   const { dispositivo } = useDispositivoPrincipal();
 
   // ── Dados reais da cadeirinha (ESP32 -> Firestore) ──
@@ -215,7 +223,7 @@ export default function HomeScreen() {
           </TouchableOpacity>
 
           <View style={styles.headerTextWrap}>
-            <Text style={[styles.greeting, { color: C.text }]}>{t('home_greeting')}</Text>
+            <Text style={[styles.greeting, { color: C.text }]}>{saudacao}</Text>
             <Text style={[styles.greetingSub, { color: C.textSecondary }]}>{t('home_greetingSub')}</Text>
           </View>
 

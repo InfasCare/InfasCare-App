@@ -1,21 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useColorScheme as useRNColorScheme } from 'react-native';
+import { useSettings } from '@/contexts/SettingsContext';
 
 /**
- * To support static rendering, this value needs to be re-calculated on the client side for web
+ * Tema efetivo do app ('light' | 'dark'): respeita a escolha feita em
+ * Configurações (claro / escuro / automático) e, no automático, o tema do aparelho.
+ * Use este hook em vez de `useColorScheme` do react-native.
  */
-export function useColorScheme() {
-  const [hasHydrated, setHasHydrated] = useState(false);
-
-  useEffect(() => {
-    setHasHydrated(true);
-  }, []);
-
-  const colorScheme = useRNColorScheme();
-
-  if (hasHydrated) {
-    return colorScheme;
-  }
-
-  return 'light';
+export function useColorScheme(): 'light' | 'dark' {
+  return useSettings().resolvedColorScheme;
 }

@@ -1,6 +1,10 @@
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Brand, Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/contexts/I18nContext';
+import { AiAnalysisCard } from '@/components/AiAnalysisCard';
+import { useDispositivoPrincipal } from '@/hooks/useDispositivoPrincipal';
+import { ouvirAlertas, type Alerta } from '@/services/alertas';
 import { ouvirEventosPresenca, type EventoPresenca } from '@/services/eventos';
 import {
   AlertTriangle,
@@ -32,7 +36,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  useColorScheme,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -190,7 +193,8 @@ function EventCard({
   return (
     <FadeInUp delay={delay}>
       <Animated.View style={{ transform: [{ scale }] }}>
-        <TouchableOpacity accessibilityRole="button"
+        <TouchableOpacity
+          accessibilityRole="button"
           activeOpacity={0.9}
           onPressIn={pressIn}
           onPressOut={pressOut}
@@ -354,13 +358,22 @@ function CalendarModal({
           onPress={(e) => e.stopPropagation()}
         >
           <View style={styles.calHeader}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mês anterior" hitSlop={10}
-              onPress={() => setMonth(new Date(year, m - 1, 1))}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Mês anterior"
+              hitSlop={10}
+              onPress={() => setMonth(new Date(year, m - 1, 1))}
+            >
               <ChevronLeft size={24} color={Brand.purple} />
             </TouchableOpacity>
             <Text style={[styles.calTitle, { color: C.text }]}>{titleCap}</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Próximo mês" hitSlop={10}
-              disabled={isCurrentMonth} onPress={() => setMonth(new Date(year, m + 1, 1))}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Próximo mês"
+              hitSlop={10}
+              disabled={isCurrentMonth}
+              onPress={() => setMonth(new Date(year, m + 1, 1))}
+            >
               <ChevronRight size={24} color={isCurrentMonth ? C.border : Brand.purple} />
             </TouchableOpacity>
           </View>
@@ -413,13 +426,19 @@ function CalendarModal({
 
           <View style={styles.calActions}>
             {selected && (
-              <TouchableOpacity accessibilityRole="button" style={[styles.calBtn, { borderColor: C.border }]}
-                onPress={() => { onSelect(null); onClose(); }}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.calBtn, { borderColor: C.border }]}
+                onPress={() => { onSelect(null); onClose(); }}
+              >
                 <Text style={[styles.calBtnText, { color: C.text }]}>{txt.clear}</Text>
               </TouchableOpacity>
             )}
-            <TouchableOpacity accessibilityRole="button" style={[styles.calBtn, { backgroundColor: Brand.purple, borderColor: Brand.purple }]}
-              onPress={onClose}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.calBtn, { backgroundColor: Brand.purple, borderColor: Brand.purple }]}
+              onPress={onClose}
+            >
               <Text style={[styles.calBtnText, { color: '#FFFFFF' }]}>{txt.close}</Text>
             </TouchableOpacity>
           </View>
@@ -432,11 +451,13 @@ function CalendarModal({
 export default function HistoricoScreen() {
   const { t, language } = useI18n();
   const { user } = useAuth();
+  const { dispositivo } = useDispositivoPrincipal();
   const scheme = useColorScheme() ?? 'light';
   const C = Colors[scheme];
   const isDark = scheme === 'dark';
   const [period, setPeriod] = useState<Period>('7d');
   const [eventos, setEventos] = useState<EventoPresenca[]>([]);
+  const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [selectedDay, setSelectedDay] = useState<string | null>(null);   // 'AAAA-MM-DD'
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [filtroTipo, setFiltroTipo] = useState<'todos' | 'presenca' | 'ausencia'>('todos');
@@ -450,6 +471,12 @@ export default function HistoricoScreen() {
     return ouvirEventosPresenca(user.uid, setEventos);
   }, [user]);
 
+  // Alertas gravados no Firestore para alimentar a análise inteligente
+  useEffect(() => {
+    if (!user) { setAlertas([]); return; }
+    return ouvirAlertas(user.uid, setAlertas);
+  }, [user]);
+
   // Eventos do período (7/15/30 dias) ou, se um dia foi escolhido no calendário, só daquele dia
   const eventosFiltrados = useMemo(() => {
     if (selectedDay) {
@@ -458,6 +485,15 @@ export default function HistoricoScreen() {
     const limite = Date.now() - PERIOD_DAYS[period] * 24 * 60 * 60 * 1000;
     return eventos.filter((e) => e.quando != null && e.quando >= limite);
   }, [eventos, period, selectedDay]);
+
+  // Alertas do mesmo recorte (período ou dia escolhido) usado nos eventos
+  const alertasFiltrados = useMemo(() => {
+    if (selectedDay) {
+      return alertas.filter((a) => a.quando != null && dayKey(new Date(a.quando)) === selectedDay);
+    }
+    const limite = Date.now() - PERIOD_DAYS[period] * 24 * 60 * 60 * 1000;
+    return alertas.filter((a) => a.quando != null && a.quando >= limite);
+  }, [alertas, period, selectedDay]);
 
   // Quantos eventos existem em cada dia (alimenta o gráfico e as bolinhas do calendário)
   const countsByDay = useMemo(() => {
@@ -493,17 +529,17 @@ export default function HistoricoScreen() {
     return eventosFiltrados
       .filter((e) => filtroTipo === 'todos' || e.tipo === filtroTipo)
       .map((e) => {
-      const d = new Date(e.quando as number);
-      const dia = d.toDateString();
-      return {
-        id: e.id,
-        type: e.tipo === 'presenca' ? 'presenca' : 'ausencia',
-        title: e.tipo === 'presenca' ? t('history_evPresence') : t('history_evAbsence'),
-        description: '',
-        time: d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
-        date: dia === hoje ? t('history_today') : dia === ontem ? t('history_yesterday') : d.toLocaleDateString(locale),
-      } as HistoryEvent;
-    });
+        const d = new Date(e.quando as number);
+        const dia = d.toDateString();
+        return {
+          id: e.id,
+          type: e.tipo === 'presenca' ? 'presenca' : 'ausencia',
+          title: e.tipo === 'presenca' ? t('history_evPresence') : t('history_evAbsence'),
+          description: '',
+          time: d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }),
+          date: dia === hoje ? t('history_today') : dia === ontem ? t('history_yesterday') : d.toLocaleDateString(locale),
+        } as HistoryEvent;
+      });
   }, [eventosFiltrados, filtroTipo, locale, t]);
 
   const groupedEvents = useMemo(() => {
@@ -529,7 +565,8 @@ export default function HistoricoScreen() {
               <Text style={[styles.headerSubtitle, { color: C.textSecondary }]}>{t('history_subtitle')}</Text>
             </View>
 
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity
+              accessibilityRole="button"
               activeOpacity={0.85}
               accessibilityLabel={txt.calendar}
               onPress={() => setCalendarOpen(true)}
@@ -550,7 +587,8 @@ export default function HistoricoScreen() {
                 '30d': t('history_period30d'),
               };
               return (
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   key={item.key}
                   activeOpacity={0.85}
                   onPress={() => { setPeriod(item.key); setSelectedDay(null); }}
@@ -566,8 +604,12 @@ export default function HistoricoScreen() {
         </FadeInUp>
 
         {selectedDay && (
-          <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} onPress={() => setSelectedDay(null)}
-            style={[styles.dayChip, { backgroundColor: Brand.purple + '18', borderColor: Brand.purple }]}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            activeOpacity={0.85}
+            onPress={() => setSelectedDay(null)}
+            style={[styles.dayChip, { backgroundColor: Brand.purple + '18', borderColor: Brand.purple }]}
+          >
             <CalendarDays size={15} color={Brand.purple} />
             <Text style={styles.dayChipText}>
               {txt.selectedDay}: {parseDayKey(selectedDay).toLocaleDateString(locale)}
@@ -582,6 +624,20 @@ export default function HistoricoScreen() {
           <MetricCard icon={<UserMinus size={18} color="#6A5AE0" />} label={txt.absences} value={totalAusencias} color="#6A5AE0" C={C} delay={240} />
         </View>
 
+        <FadeInUp delay={200}>
+          <AiAnalysisCard
+            eventos={eventosFiltrados}
+            eventosHistorico={eventos}
+            alertas={alertasFiltrados}
+            temperaturaAtual={typeof dispositivo?.temperature === 'number' ? dispositivo.temperature : null}
+            periodoLabel={
+              selectedDay
+                ? `${txt.selectedDay}: ${parseDayKey(selectedDay).toLocaleDateString(locale)}`
+                : txt.lastDays(PERIOD_DAYS[period])
+            }
+          />
+        </FadeInUp>
+
         {!selectedDay && (
           <FadeInUp delay={220}>
             <PeriodChart
@@ -593,6 +649,7 @@ export default function HistoricoScreen() {
             />
           </FadeInUp>
         )}
+
 
         <FadeInUp delay={260}>
           <View style={styles.sectionRow}>

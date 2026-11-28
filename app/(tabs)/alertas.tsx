@@ -2,10 +2,10 @@
 // Tela de Alertas – InfasCare
 // Dark/Light mode automático pelo sistema + LED glow por tipo + filtro com modal
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useState, useRef, useEffect } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  useColorScheme, Animated, Modal, Pressable, Platform,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, Modal, Pressable, Platform,
   StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

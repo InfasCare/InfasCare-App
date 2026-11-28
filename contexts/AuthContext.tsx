@@ -20,7 +20,7 @@ import {
   updateProfile,
   User,
 } from 'firebase/auth';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { auth, db } from '@/config/firebase';
 
 type RegisterData = {
@@ -34,6 +34,12 @@ type RegisterData = {
 type AuthContextType = {
   user: User | null;
   loading: boolean;
+  /**
+   * Nome do responsável, em tempo real, vindo de `usuarios/{uid}.nome`.
+   * Enquanto o documento não chega (ou se não tiver nome) usa `user.displayName`
+   * e, por último, o prefixo do e-mail — nunca um nome de demonstração.
+   */
+  nome: string;
   signUp: (data: RegisterData) => Promise<void>;
   signIn: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -62,9 +68,19 @@ export function traduzErroFirebase(codigo?: string): string {
   return mensagens[codigo ?? ''] || 'Ocorreu um erro. Tente novamente.';
 }
 
+/** Fallback do nome: displayName do Auth → prefixo do e-mail → vazio. */
+function nomeFallback(user: User | null): string {
+  if (!user) return '';
+  const display = user.displayName?.trim();
+  if (display) return display;
+  const prefixo = user.email?.split('@')[0]?.trim();
+  return prefixo ?? '';
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [nomeFirestore, setNomeFirestore] = useState<string | null>(null);
 
   useEffect(() => {
     // Observa mudanças no estado de login (login, logout, sessão restaurada)
@@ -74,6 +90,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return unsubscribe;
   }, []);
+
+  // Nome real do responsável: escuta usuarios/{uid} em tempo real
+  useEffect(() => {
+    setNomeFirestore(null);
+    if (!user) return;
+    const unsubscribe = onSnapshot(
+      doc(db, 'usuarios', user.uid),
+      (snap) => {
+        const nome = snap.exists() ? snap.data()?.nome : null;
+        setNomeFirestore(typeof nome === 'string' && nome.trim() ? nome.trim() : null);
+      },
+      (error) => console.error('Erro ao ouvir o perfil (usuarios):', error),
+    );
+    return unsubscribe;
+  }, [user?.uid]);
+
+  const nome = nomeFirestore ?? nomeFallback(user);
 
   async function signUp({ name, email, password, cpf, phone }: RegisterData) {
     const credential = await createUserWithEmailAndPassword(auth, email, password);
@@ -98,11 +131,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    // Apenas encerra a sessão do Firebase. NÃO chamar AsyncStorage.clear() nem
+    // remover '@infascare:language' / tema: são preferências globais do aparelho
+    // e devem sobreviver ao logout (tela de login mantém o idioma escolhido).
     await firebaseSignOut(auth);
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, signUp, signIn, logout }}>
+    <AuthContext.Provider value={{ user, loading, nome, signUp, signIn, logout }}>
       {children}
     </AuthContext.Provider>
   );

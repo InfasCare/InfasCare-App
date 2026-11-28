@@ -1,10 +1,19 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useColorScheme } from 'react-native';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+import { useI18n } from '@/contexts/I18nContext';
 import { Colors, Brand } from '@/constants/theme';
 import { usePushRegistration } from '@/hooks/usePushRegistration';
 
+const TAB_TITLES = {
+  pt: { index: 'Início', alertas: 'Alertas', localizacao: 'Localização', historico: 'Histórico', perfil: 'Perfil' },
+  en: { index: 'Home', alertas: 'Alerts', localizacao: 'Location', historico: 'History', perfil: 'Profile' },
+  es: { index: 'Inicio', alertas: 'Alertas', localizacao: 'Ubicación', historico: 'Historial', perfil: 'Perfil' },
+} as const;
+
 export default function TabLayout() {
+  const { language } = useI18n();
+  const titles = TAB_TITLES[language] ?? TAB_TITLES.pt;
   const scheme = useColorScheme() ?? 'light';
   const C = Colors[scheme];
   usePushRegistration();
@@ -29,35 +38,35 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Início',
+          title: titles.index,
           tabBarIcon: ({ color }) => <Ionicons name="home" color={color} size={23} />,
         }}
       />
       <Tabs.Screen
         name="alertas"
         options={{
-          title: 'Alertas',
+          title: titles.alertas,
           tabBarIcon: ({ color }) => <Ionicons name="notifications-outline" color={color} size={23} />,
         }}
       />
       <Tabs.Screen
         name="localizacao"
         options={{
-          title: 'Localização',
+          title: titles.localizacao,
           tabBarIcon: ({ color }) => <Ionicons name="location-outline" color={color} size={23} />,
         }}
       />
       <Tabs.Screen
         name="historico"
         options={{
-          title: 'Histórico',
+          title: titles.historico,
           tabBarIcon: ({ color }) => <Ionicons name="trending-up" color={color} size={23} />,
         }}
       />
       <Tabs.Screen
         name="perfil"
         options={{
-          title: 'Perfil',
+          title: titles.perfil,
           tabBarIcon: ({ color }) => <Ionicons name="person-outline" color={color} size={23} />,
         }}
       />

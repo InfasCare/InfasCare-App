@@ -6,6 +6,7 @@
 // ✅ Sons sintéticos gerados em tempo real (sem arquivos externos)
 // ✅ Dark/Light automático + animações Bluetooth
 
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { Brand, Colors } from '@/constants/theme';
 import { useAuth } from '@/contexts/AuthContext';
 import { useI18n } from '@/contexts/I18nContext';
@@ -55,7 +56,6 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-  useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 // expo-audio substitui o expo-av (o expo-av derruba o app neste SDK). Se faltar, só fica sem som.

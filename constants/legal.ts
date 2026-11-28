@@ -183,6 +183,7 @@ export const DOCUMENTOS: DocumentoLegal[] = [
           '• Google Firebase (Authentication, Cloud Firestore, Cloud Functions): guarda sua conta e os dados do app e executa o envio de alertas.',
           '• Serviço de notificações push da Expo (que entrega por FCM/APNs): recebe o token do aparelho e o texto do alerta para entregá-lo.',
           '• Apple Maps / Google Maps: exibem o mapa na tela de Localização, no aparelho.',
+          '• Google Gemini (API de IA): só quando você toca em "Gerar Análise com IA" no Histórico, recebe um resumo anonimizado do período (horários, tipos de evento/alerta e temperaturas) para gerar o relatório. Não enviamos nome, e-mail, CPF, telefone, uid, identificador do dispositivo nem localização.',
           'Não vendemos dados e não compartilhamos dados de crianças com anunciantes.',
         ],
       },

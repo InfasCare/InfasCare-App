@@ -1,13 +1,16 @@
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, useColorScheme } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, {
   useSharedValue, withRepeat, withSequence, withTiming, useAnimatedStyle,
 } from 'react-native-reanimated';
 import { Colors, Brand } from '@/constants/theme';
+import { useI18n } from '@/contexts/I18nContext';
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { t } = useI18n();
   const scheme = useColorScheme() ?? 'light';
   const C = Colors[scheme];
 
@@ -42,26 +45,26 @@ export default function WelcomeScreen() {
         />
       </Animated.View>
 
-      <Text style={[styles.title, { color: C.text }]}>Bem-vindo(a)!</Text>
+      <Text style={[styles.title, { color: C.text }]}>{t('auth_welcomeTitle')}</Text>
       <Text style={[styles.subtitle, { color: C.textSecondary }]}>
-        Acompanhe e proteja seu maior amor em tempo real.
+        {t('auth_welcomeSubtitle')}
       </Text>
 
       <TouchableOpacity accessibilityRole="button"
         style={[styles.buttonPrimary, { backgroundColor: Brand.purple }]}
         onPress={() => router.push('/(auth)/login')}
       >
-        <Text style={styles.buttonTextPrimary}>Entrar</Text>
+        <Text style={styles.buttonTextPrimary}>{t('auth_signIn')}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity accessibilityRole="button"
         style={[styles.buttonSecondary, { borderColor: Brand.purple }]}
         onPress={() => router.push('/(auth)/cadastro')}
       >
-        <Text style={[styles.buttonTextSecondary, { color: Brand.purple }]}>Criar conta</Text>
+        <Text style={[styles.buttonTextSecondary, { color: Brand.purple }]}>{t('auth_createAccount')}</Text>
       </TouchableOpacity>
 
-      <Text style={[styles.footerLink, { color: Brand.purple }]}>Esqueci minha senha</Text>
+      <Text style={[styles.footerLink, { color: Brand.purple }]}>{t('auth_forgotPassword')}</Text>
     </View>
   );
 }

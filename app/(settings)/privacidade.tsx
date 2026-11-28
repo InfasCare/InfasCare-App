@@ -195,6 +195,16 @@ export default function Privacidade() {
           ))}
         </View>
 
+        <Text style={[styles.section, { color: theme.textSecondary }]}>Análise com IA</Text>
+        <View style={[styles.card, { backgroundColor: theme.backgroundCard }]}>
+          <Linha
+            icon="sparkles-outline"
+            titulo="Envio de métricas para o Google Gemini"
+            descricao="Só quando você toca em “Gerar Análise com IA” no Histórico, enviamos à API do Google Gemini um resumo anonimizado do período: horários, tipos de evento/alerta e temperaturas. Não enviamos nome, e-mail, CPF, telefone, identificadores da conta ou do dispositivo, nem localização. Nada é enviado automaticamente."
+            onPress={() => router.push('/legal/compartilhamento' as any)}
+          />
+        </View>
+
         <Text style={[styles.section, { color: theme.textSecondary }]}>Seus direitos</Text>
         <View style={[styles.card, { backgroundColor: theme.backgroundCard }]}>
           <Linha

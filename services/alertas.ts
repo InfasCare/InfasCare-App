@@ -38,6 +38,10 @@ export type Alerta = {
   description: string;
   time: string;
   read: boolean;
+  /** ms desde 1970 (hora do servidor); null enquanto o servidor não confirmou */
+  quando: number | null;
+  /** Temperatura (°C) registrada no alerta, quando o documento a traz */
+  temperatura?: number | null;
 };
 
 type NovoAlerta = {
@@ -93,6 +97,8 @@ export function ouvirAlertas(
           description: data.description,
           time: formatarHora(data.criadoEm),
           read: !!data.read,
+          quando: typeof data.criadoEm?.toMillis === 'function' ? data.criadoEm.toMillis() : null,
+          temperatura: typeof data.temperatura === 'number' ? data.temperatura : null,
         };
       });
       callback(lista);

@@ -1,8 +1,9 @@
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useState, useEffect, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   Image, KeyboardAvoidingView, Platform, ScrollView,
-  Modal, Animated, Easing, useColorScheme,
+  Modal, Animated, Easing,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Eye, EyeOff, Mail, Lock, Check, ArrowLeft, AlertCircle } from 'lucide-react-native';
@@ -13,9 +14,11 @@ import AnimatedRN, {
 } from 'react-native-reanimated';
 import { Colors, Brand } from '@/constants/theme';
 import { useAuth, traduzErroFirebase } from '@/contexts/AuthContext';
+import { useI18n } from '@/contexts/I18nContext';
 
 // ─── Custom Alert de erro ─────────────────────────────────────────────────────
 function ErrorAlert({ visible, title, message, onClose, C }) {
+  const { t } = useI18n();
   const scaleAnim   = useRef(new Animated.Value(0.85)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
@@ -39,16 +42,16 @@ function ErrorAlert({ visible, title, message, onClose, C }) {
             <AlertCircle size={40} color={Brand.error} />
           </View>
           <View style={eStyles.badge}>
-            <Text style={eStyles.badgeText}>⚠ ATENÇÃO</Text>
+            <Text style={eStyles.badgeText}>{t('auth_attention')}</Text>
           </View>
           <Text style={[eStyles.title, { color: C.text }]}>{title}</Text>
           <Text style={[eStyles.message, { color: C.textSecondary }]}>{message}</Text>
           <View style={eStyles.btnRow}>
             <TouchableOpacity accessibilityRole="button" style={[eStyles.btnSecondary, { backgroundColor: C.backgroundSoft }]} onPress={onClose}>
-              <Text style={[eStyles.btnSecondaryText, { color: Brand.purple }]}>Revisar</Text>
+              <Text style={[eStyles.btnSecondaryText, { color: Brand.purple }]}>{t('auth_review')}</Text>
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" style={eStyles.btnPrimary} onPress={onClose}>
-              <Text style={eStyles.btnPrimaryText}>Entendi</Text>
+              <Text style={eStyles.btnPrimaryText}>{t('understood')}</Text>
             </TouchableOpacity>
           </View>
         </Animated.View>
@@ -80,6 +83,7 @@ export default function LoginScreen() {
   const isDark = scheme === 'dark';
 
   const { signIn } = useAuth();
+  const { t } = useI18n();
 
   const [email,       setEmail]       = useState('');
   const [password,    setPassword]    = useState('');
@@ -138,10 +142,10 @@ export default function LoginScreen() {
 
   function validate() {
     const e: any = {};
-    if (!email.trim()) e.email = 'E-mail é obrigatório';
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = 'E-mail inválido';
-    if (!password) e.password = 'Senha é obrigatória';
-    else if (password.length < 6) e.password = 'Mínimo de 6 caracteres';
+    if (!email.trim()) e.email = t('auth_emailRequired');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) e.email = t('auth_emailInvalid');
+    if (!password) e.password = t('auth_passwordRequired');
+    else if (password.length < 6) e.password = t('auth_passwordMin');
     return e;
   }
 
@@ -151,7 +155,7 @@ export default function LoginScreen() {
     if (Object.keys(e).length > 0) {
       const first = Object.keys(e)[0] as any;
       const msgs: any = { email: e.email, password: e.password };
-      setErrorAlert({ visible: true, title: 'Campos incompletos', message: msgs[first] });
+      setErrorAlert({ visible: true, title: t('auth_incompleteFields'), message: msgs[first] });
       return;
     }
 
@@ -167,7 +171,7 @@ export default function LoginScreen() {
       console.error('Erro no login (InfasCare):', error?.code, error?.message);
       setErrorAlert({
         visible: true,
-        title: 'Erro ao entrar',
+        title: t('auth_loginError'),
         message: traduzErroFirebase(error?.code),
       });
     } finally {
@@ -205,10 +209,10 @@ export default function LoginScreen() {
               <Animated.View style={[styles.spark, styles.spark4, { opacity: spark2Opacity }]} />
             </Animated.View>
             <View style={[styles.modalTag, { backgroundColor: C.accentSoft }]}>
-              <Text style={[styles.modalTagText, { color: isDark ? Brand.lilac : '#534AB7' }]}>LOGIN EFETUADO</Text>
+              <Text style={[styles.modalTagText, { color: isDark ? Brand.lilac : '#534AB7' }]}>{t('auth_loginSuccessTag')}</Text>
             </View>
-            <Text style={[styles.modalTitle, { color: C.text }]}>Bem-vindo de volta!</Text>
-            <Text style={[styles.modalSub, { color: C.textSecondary }]}>Sua conta foi verificada com sucesso. Redirecionando...</Text>
+            <Text style={[styles.modalTitle, { color: C.text }]}>{t('auth_welcomeBack')}</Text>
+            <Text style={[styles.modalSub, { color: C.textSecondary }]}>{t('auth_verified')}</Text>
             <View style={[styles.barWrap, { backgroundColor: C.backgroundSoft }]}>
               <Animated.View style={[styles.bar, { width: barWidth }]} />
             </View>
@@ -247,19 +251,19 @@ export default function LoginScreen() {
               <Text style={{ color: Brand.blue,   fontFamily: 'Poppins-SemiBold' }}>Care</Text>
             </Text>
             <Text style={[styles.subtitle, { color: C.textSecondary }]}>
-              Segurança e cuidado que conectam você ao que mais importa.
+              {t('auth_loginTagline')}
             </Text>
           </View>
 
           <View style={[styles.card, { backgroundColor: C.backgroundCard, shadowColor: Brand.purple, borderColor: C.border, borderWidth: isDark ? 1 : 0 }]}>
-            <Text style={[styles.cardTitle, { color: C.text }]}>Entrar</Text>
-            <Text style={[styles.cardSubtitle, { color: C.textSecondary }]}>Acesse sua conta</Text>
+            <Text style={[styles.cardTitle, { color: C.text }]}>{t('auth_signIn')}</Text>
+            <Text style={[styles.cardSubtitle, { color: C.textSecondary }]}>{t('auth_accessAccount')}</Text>
 
             {/* E-mail */}
             <View style={[styles.inputWrapper, { borderColor: errors.email ? Brand.error : C.borderInput, backgroundColor: errors.email ? '#FFF7F7' : C.inputBg }]}>
               <Mail size={20} color={errors.email ? Brand.error : Brand.purple} />
               <TextInput
-                placeholder="E-mail" placeholderTextColor={C.textMuted}
+                placeholder={t('auth_emailPlaceholder')} placeholderTextColor={C.textMuted}
                 style={[styles.input, { color: C.text }]}
                 keyboardType="email-address" autoCapitalize="none"
                 value={email}
@@ -277,7 +281,7 @@ export default function LoginScreen() {
             <View style={[styles.inputWrapper, { borderColor: errors.password ? Brand.error : C.borderInput, backgroundColor: errors.password ? '#FFF7F7' : C.inputBg }]}>
               <Lock size={20} color={errors.password ? Brand.error : Brand.purple} />
               <TextInput
-                placeholder="Senha" placeholderTextColor={C.textMuted}
+                placeholder={t('auth_passwordPlaceholder')} placeholderTextColor={C.textMuted}
                 style={[styles.input, { color: C.text }]}
                 secureTextEntry={!showPassword}
                 value={password}
@@ -299,10 +303,10 @@ export default function LoginScreen() {
                 <View style={[styles.checkbox, { borderColor: C.border }, rememberMe && styles.checkboxActive]}>
                   {rememberMe && <Check size={14} color="#fff" />}
                 </View>
-                <Text style={[styles.rememberText, { color: C.textSecondary }]}>Lembrar-me</Text>
+                <Text style={[styles.rememberText, { color: C.textSecondary }]}>{t('auth_rememberMe')}</Text>
               </TouchableOpacity>
               <TouchableOpacity accessibilityRole="button">
-                <Text style={[styles.forgotPassword, { color: Brand.purple }]}>Esqueci minha senha</Text>
+                <Text style={[styles.forgotPassword, { color: Brand.purple }]}>{t('auth_forgotPassword')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -311,10 +315,10 @@ export default function LoginScreen() {
               onPress={handleLogin}
               disabled={isSubmitting}
             >
-              <Text style={styles.buttonTextPrimary}>{isSubmitting ? 'Entrando...' : 'Entrar'}</Text>
+              <Text style={styles.buttonTextPrimary}>{isSubmitting ? t('auth_signingIn') : t('auth_signIn')}</Text>
             </TouchableOpacity>
             <TouchableOpacity accessibilityRole="button" style={[styles.buttonSecondary, { borderColor: Brand.purple }]} onPress={() => router.push('/(auth)/cadastro')}>
-              <Text style={[styles.buttonTextSecondary, { color: Brand.purple }]}>Criar conta</Text>
+              <Text style={[styles.buttonTextSecondary, { color: Brand.purple }]}>{t('auth_createAccount')}</Text>
             </TouchableOpacity>
           </View>
 
